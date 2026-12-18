@@ -171,6 +171,10 @@ export default function LoginScreen() {
         <TextInput
           style={styles.input}
           keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
           placeholder="Your Email"
           placeholderTextColor="#888"
           value={userInfo.email}
