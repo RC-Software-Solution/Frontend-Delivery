@@ -34,6 +34,8 @@ const en = {
   'areas.toDeliver': '{orders} orders · {parcels} parcels to deliver',
   'areas.done': '{delivered} delivered · {collected} collected',
   'areas.allDelivered': 'All delivered',
+  'areas.orders': '{orders} orders',
+  'areas.parcels': '{parcels} parcels to deliver',
   'areas.noSession': 'You are not assigned to a meal session today. Please contact an administrator.',
   'areas.noAreas': 'You have no areas in this meal.',
   'areas.manage': 'Manage areas',

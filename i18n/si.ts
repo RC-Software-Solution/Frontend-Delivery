@@ -36,6 +36,8 @@ const si: Record<keyof typeof en, string> = {
   'areas.toDeliver': 'බෙදාහැරීමට ඇණවුම් {orders} · පාර්සල් {parcels}',
   'areas.done': 'බෙදාහැරූ {delivered} · එකතු කළ {collected}',
   'areas.allDelivered': 'සියල්ල බෙදාහැර ඇත',
+  'areas.orders': 'ඇණවුම් {orders}',
+  'areas.parcels': 'බෙදාහැරීමට පාර්සල් {parcels}',
   'areas.noSession': 'අද ඔබට කිසිදු ආහාර වාරයක් පවරා නැත. කරුණාකර පරිපාලකයෙකු අමතන්න.',
   'areas.noAreas': 'මෙම ආහාර වාරයේ ඔබට ප්‍රදේශ නැත.',
   'areas.manage': 'ප්‍රදේශ කළමනාකරණය',

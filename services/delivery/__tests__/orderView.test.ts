@@ -1,5 +1,5 @@
 import type { DeliveryOrder } from '../../types/api.types';
-import { colomboToday, formatRs, groupByDate, matchesSearch, needsStart, orderActions, parcelsOf, STATUS_LABEL, visibleOrders } from '../orderView';
+import { colomboToday, formatAmount, formatRs, groupByDate, matchesSearch, needsStart, orderActions, parcelsOf, STATUS_LABEL, visibleOrders } from '../orderView';
 
 const order = (over: Partial<DeliveryOrder>): DeliveryOrder => ({
   order_id: 'A', customer_id: 'c', customer_name: 'Ann Perera', customer_phone: '0771234567', customer_address: 'Block A room 12',
@@ -75,4 +75,11 @@ describe('groupByDate', () => {
   it('colomboToday is the Sri Lanka date', () => {
     expect(colomboToday(new Date('2026-10-26T19:00:00Z'))).toBe('2026-10-27');
   });
+});
+
+it('formatAmount groups thousands with two decimals', () => {
+  expect(formatAmount(2250)).toBe('2,250.00');
+  expect(formatAmount(0)).toBe('0.00');
+  expect(formatAmount(1234567.5)).toBe('1,234,567.50');
+  expect(formatAmount(450)).toBe('450.00');
 });

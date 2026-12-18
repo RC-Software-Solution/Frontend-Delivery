@@ -33,6 +33,12 @@ export function orderActions(o: Pick<DeliveryOrder, 'status' | 'payment_status'>
 
 export const parcelsOf = (o: Pick<DeliveryOrder, 'items'>) => o.items.reduce((n, item) => n + (item.quantity || 0), 0);
 
+/** 2250 -> '2,250.00' (no Intl: older Android Hermes builds ship without it). Shown through t('common.amount'). */
+export function formatAmount(amount: number): string {
+  const [whole, cents] = Math.abs(Number(amount) || 0).toFixed(2).split('.');
+  return `${amount < 0 ? '-' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
+}
+
 export const formatRs = (amount: number) => `Rs. ${Number(amount || 0).toFixed(2)}`;
 
 export function matchesSearch(o: DeliveryOrder, query: string): boolean {
