@@ -1,8 +1,8 @@
-import * as Haptics from 'expo-haptics';
 import React from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { hapticTap } from '@/services/haptics';
 import { color, radius, touch } from '@/theme';
 import { AppText } from './AppText';
 import { shouldConfirm } from './slide';
@@ -13,7 +13,7 @@ export function SlideToConfirm({ label, onConfirm, disabled = false }: { label: 
   const [width, setWidth] = React.useState(0);
   const x = useSharedValue(0);
   const fire = React.useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    hapticTap();
     onConfirm();
   }, [onConfirm]);
 

@@ -3,6 +3,10 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { FailSheet } from '@/components/handover/FailSheet';
+import { MoreSheet } from '@/components/handover/MoreSheet';
+import { PaymentSheet } from '@/components/handover/PaymentSheet';
+import { UndoBar } from '@/components/handover/UndoBar';
 import { StopCard } from '@/components/stops/StopCard';
 import { isHostelStop } from '@/components/stops/stopCardState';
 import { AppButton } from '@/components/ui/AppButton';
@@ -14,23 +18,17 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useActionQueue } from '@/hooks/useActionQueue';
 import { DeliveryOrder, DriverSummary, ErrorUtils, MealTime, deliveryService, menuApi } from '@/services';
-import { dismiss, waitingCount } from '@/services/delivery/actionQueue';
+import { dismiss, undo, waitingCount } from '@/services/delivery/actionQueue';
+import { UNDO_MS } from '@/services/delivery/failReasons';
+import { handOver, queueAction } from '@/services/delivery/handover';
+import { pendingBar } from '@/services/delivery/pendingBar';
 import { OrderFilter, formatAmount, needsStart, statusGroup } from '@/services/delivery/orderView';
-import { ShownOrder, duplicateNameKeys, groupByAddress, matchesStop, nameKey, overlayQueue } from '@/services/delivery/stopView';
+import { MoreAction, ShownOrder, duplicateNameKeys, groupByAddress, matchesStop, moreActions, nameKey, overlayQueue, shortRef } from '@/services/delivery/stopView';
 import { useSettings, useT } from '@/services/settings/SettingsContext';
 import { color, radius, space, touch } from '@/theme';
 
 const FILTERS: OrderFilter[] = ['to_deliver', 'delivered', 'failed', 'all'];
 const isOffline = (e: any) => e?.status === 0 && e?.code === 'NETWORK_ERROR';
-const noop = () => undefined;
-
-export interface StopsHandlers {
-  onDelivered: (o: ShownOrder) => void;
-  onDeliveredPaid: (o: ShownOrder) => void;
-  onDeliveredNotPaid: (o: ShownOrder) => void;
-  onFailed: (o: ShownOrder) => void;
-  onMore: (o: ShownOrder) => void;
-}
 
 /** One area in one meal, in the driver's hand (spec §6.3, v2 D3). */
 export default function StopsScreen() {
@@ -112,7 +110,53 @@ export default function StopsScreen() {
   const toggle = useCallback((id: string) => setExpandedId((cur) => (cur === id ? null : id)), []);
   const onDismiss = useCallback((ids: string[]) => { ids.forEach((id) => dismiss(id)); }, []);
 
-  const handlers: StopsHandlers = { onDelivered: noop, onDeliveredPaid: noop, onDeliveredNotPaid: noop, onFailed: noop, onMore: noop };
+  // Hand-over sheets: which order each one is open for
+  const [paymentFor, setPaymentFor] = useState<ShownOrder | null>(null);
+  const [failFor, setFailFor] = useState<ShownOrder | null>(null);
+  const [moreFor, setMoreFor] = useState<ShownOrder | null>(null);
+
+  const report = (e: unknown) => Alert.alert(t('error.update'), ErrorUtils.getErrorMessage(e));
+  const done = () => setExpandedId(null);
+
+  const handlers = useMemo(() => ({
+    onDelivered: (o: ShownOrder) => setPaymentFor(o),
+    onDeliveredPaid: (o: ShownOrder) => { handOver(o.order_id, 'paid', UNDO_MS, { haptic: false }).then(done, report); },
+    onDeliveredNotPaid: (o: ShownOrder) => { handOver(o.order_id, 'unpaid', UNDO_MS).then(done, report); },
+    onFailed: (o: ShownOrder) => setFailFor(o),
+    onMore: (o: ShownOrder) => setMoreFor(o),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [t]);
+
+  const finishHandover = (o: ShownOrder, payment: 'paid' | 'unpaid' | null) => {
+    setPaymentFor(null);
+    handOver(o.order_id, payment).then(done, report);
+  };
+  const submitFail = (o: ShownOrder, reason: string) => {
+    setFailFor(null);
+    queueAction(o.order_id, { kind: 'failed', reason }).then(done, report);
+  };
+  const chooseMore = (o: ShownOrder, a: MoreAction) => {
+    setMoreFor(null);
+    queueAction(o.order_id, { kind: a === 'mark_paid' ? 'paid' : 'unpaid' }).catch(report);
+  };
+  const amountOf = (o: ShownOrder) => t('common.amount', { amount: formatAmount(o.total_price) });
+  const lineOf = (o: ShownOrder) => t('confirm.orderLine', { name: o.customer_name, ref: shortRef(o.order_id), amount: amountOf(o) });
+
+  // One-tap: the shared Undo bar ticks while any handover is inside its window
+  const [now, setNow] = useState(() => Date.now());
+  const bar = pendingBar(queue, now);
+  const anyPending = queue.some((i) => i.state === 'waiting' && i.sendAfter > Date.now());
+  useEffect(() => {
+    if (!anyPending) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [anyPending, queue]);
+  const lastOrder = shown.find((o) => o.order_id === bar.lastOrderId);
+  const lastPayment = queue.find((i) => bar.lastIds.includes(i.id) && (i.action.kind === 'paid' || i.action.kind === 'unpaid'));
+  const lastLine = lastOrder
+    ? t('handover.undoBar', { name: lastOrder.customer_name, payment: t(lastPayment?.action.kind === 'paid' ? 'pay.paid' : 'pay.unpaid') })
+    : t('handover.pending', { count: bar.count });
 
   const start = async () => {
     setStarting(true);
@@ -248,9 +292,35 @@ export default function StopsScreen() {
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={header}
         ListEmptyComponent={<View>{empty}</View>}
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xl }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: bar.count > 0 ? space.xl * 4 : space.xl }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.brandStrong} colors={[color.brandStrong]} />}
+      />
+      {bar.count > 0 ? (
+        <View style={{ position: 'absolute', left: space.md, right: space.md, bottom: space.lg }}>
+          <UndoBar count={bar.count} secondsLeft={bar.secondsLeft} lastLine={lastLine} onUndo={() => { undo(bar.lastIds); }} />
+        </View>
+      ) : null}
+      <PaymentSheet
+        visible={!!paymentFor}
+        name={paymentFor?.customer_name ?? ''}
+        orderRef={paymentFor ? shortRef(paymentFor.order_id) : ''}
+        amount={paymentFor ? amountOf(paymentFor) : ''}
+        alreadyPaid={paymentFor?.payment_status === 'paid'}
+        onPaid={() => paymentFor && finishHandover(paymentFor, 'paid')}
+        onNotPaid={() => paymentFor && finishHandover(paymentFor, 'unpaid')}
+        onDelivered={() => paymentFor && finishHandover(paymentFor, null)}
+        onBack={() => setPaymentFor(null)}
+      />
+      <FailSheet key={`fail-${failFor?.order_id ?? ''}`} visible={!!failFor} name={failFor?.customer_name ?? ''} onSubmit={(r) => failFor && submitFail(failFor, r)} onBack={() => setFailFor(null)} />
+      <MoreSheet
+        key={`more-${moreFor?.order_id ?? ''}`}
+        visible={!!moreFor}
+        orderRef={moreFor ? shortRef(moreFor.order_id) : ''}
+        line={moreFor ? lineOf(moreFor) : ''}
+        actions={moreFor ? moreActions(moreFor) : []}
+        onChoose={(a) => moreFor && chooseMore(moreFor, a)}
+        onBack={() => setMoreFor(null)}
       />
       <Sheet visible={confirmStart} onClose={() => setConfirmStart(false)} testID="start-sheet">
         <AppText variant="title" weight="bold">{t('stops.startTitle')}</AppText>
