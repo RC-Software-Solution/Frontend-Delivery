@@ -2991,7 +2991,7 @@ The code this plan produced in October was lost with the owner's laptop, and onl
 | 18 Sign in, Manage areas | Done | Follows the `SignIn` board (no photo). The language buttons read "English" and "සිංහල", as in the plan's test, not "EN" and "සිං". |
 | 19 Cleanup | Done | Also removed the colour-scheme hooks and constants, and `formatRs`, `orderActions`, `STATUS_LABEL` and `visibleOrders`. All four greps print nothing. |
 | 20 Device pass | Partly | The checklist was rewritten. The pass ran on the iOS simulator, not Android (see `docs/DEVICE-CHECKLIST.md` and `docs/superpowers/ui-audit/phase-3-gate.md`). `perf-baseline.md` was not written, because there was no Android phone. The Sinhala list is `docs/client-notes/2026-12-18-sinhala-strings.md`. |
-| 21 Final review | Partly | One independent review agent read the queue, handover and screens; its findings are in the PR description. The owner's merge decision is still to come. |
+| 21 Final review | Done, owner decision pending | One independent review agent read the queue, handover and screens. It found five defects (401 not pausing, Undo racing a send, Dismiss losing a write, the wrong refusal message, a send ignored during a run). All five are fixed in `1761c20`, each with a test. The owner's merge decision is still to come. |
 
 **Environment notes for whoever runs this next:**
 - `CI=1 npx expo start` runs Metro without file watching, so new and edited files do not reach the app. Start it without `CI=1`, with stdin from `/dev/null` if no TTY.
