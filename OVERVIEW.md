@@ -2,7 +2,7 @@
 
 RC is a food-delivery platform: a customer app, this delivery-driver app, an admin console, and a backend of microservices. This file is a brief orientation for anyone (including a future Claude Code session) opening this repo on its own, without the rest of the project's context. Full detail lives in the RC root: `../GO-LIVE-PLAYBOOK.md` and `../AWS-INFRASTRUCTURE-PLAYBOOK.md`.
 
-> **In-flight work:** the driver delivery flow (marking orders delivered, server-side counts, unpaid list). Start at `docs/superpowers/START-HERE.md`.
+> **Driver UI (December 2026):** the screens were rebuilt for riders. The spec and plans are in `docs/superpowers/specs/2026-10-29-driver-ui-*` and `docs/superpowers/plans/2026-10-29-driver-ui-*`, and the device checklist is `docs/DEVICE-CHECKLIST.md`. The earlier driver delivery flow starts at `docs/superpowers/START-HERE.md`.
 
 ## What this repo is
 
@@ -10,18 +10,16 @@ An Expo/React Native app (file-based routing via `expo-router`) — the app deli
 
 ## Current status
 
-Built against real backend APIs:
-- Login — real JWT auth against user-service, `delivery_person` role enforced
-- Area selection — today's sessions for the driver; selection stores area and meal session
-- Session-scoped orders — Home loads every order for the selected area and session from delivery-service
-- Start delivery — after ordering closes for that session; moves orders to out-for-delivery on the server
-- Delivered / Failed — failed requires a reason; status updates go to the backend
-- Paid / Unpaid — mark payment collected or unpaid from order cards and confirmation flows
-- Server counters — Home summary counts (to deliver, delivered, collected, etc.) come from the backend after refresh or each write
-- Pending Payments — unpaid orders grouped by session date ("Today" first)
-- Search — by order ID, customer name, phone, address, and food item names (`services/delivery/orderView.ts`); Home and Pending Payments both use the same matcher
-- Session restore — `app/index.tsx` routes authenticated drivers to area selection without logging in again; JWT and selected area persist across restarts
-- Tests — Jest unit and screen tests via `npm test`
+Built against real backend APIs, with the rider UI from the December 2026 rebuild:
+- **Navigation.** Tabs: Areas, Unpaid and Settings. Stops and Manage areas open on top. A signed-in driver lands on Areas.
+- **Areas** (the handlebar screen). Every area the driver holds in a meal: a hero card for the next area, then compact rows with progress. The screen stays awake. It shows "N updates waiting to send".
+- **Stops.** One area in one meal, with orders grouped by address. Collapsible cards show the name, a look-alike-safe `#REF`, the status and the amount. Start delivery opens once ordering closes. Search and filters.
+- **Handover.** Two steps by default ("Was it paid?" with equal-weight Paid and Not paid). One tap is a setting: slide to confirm, with a 5-second shared Undo. Failed needs a reason (presets are sent in English). More holds the payment corrections.
+- **Offline queue.** Every driver write (delivered, failed, paid, not paid) is saved on the phone first (`services/delivery/actionQueue.ts`, key `rc_action_queue:<userId>`). It is sent at once, again when the app returns to the foreground, and every 15 s while anything waits. A 401 pauses the queue and asks the driver to sign in again. Log out is blocked while updates wait.
+- **Unpaid.** Unpaid orders from every area held today, grouped by day, with Mark paid. The Unpaid tab shows a badge.
+- **Settings.** Language (English or Sinhala; the Sinhala is a draft for review), handover style, and log out.
+- **Theme and UI kit.** `theme/` holds the tokens, with a 7:1 contrast test. `components/ui/` holds the kit. All strings come from `i18n/en.ts` and `i18n/si.ts`, and a test checks they have the same keys.
+- **Tests.** Jest unit and screen tests run with `npm test`.
 
 No live GPS/location tracking anywhere in the codebase (no `expo-location`, no geolocation, no map). "Location Service Integration" here means a static named-area picker, not real-time driver tracking.
 
