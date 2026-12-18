@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -43,7 +44,7 @@ export function SlideToConfirm({ label, onConfirm, disabled = false }: { label: 
       <AppText weight="bold" tone="brand" style={{ textAlign: 'center', paddingLeft: THUMB }}>{label}</AppText>
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ position: 'absolute', left: 0, width: THUMB, height: THUMB, borderRadius: radius.pill, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' }, thumbStyle]}>
-          <AppText weight="bold" tone="onBrand">›</AppText>
+          <Ionicons name="chevron-forward" size={30} color={color.onBrand} />
         </Animated.View>
       </GestureDetector>
     </View>
