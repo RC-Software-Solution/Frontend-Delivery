@@ -166,6 +166,7 @@ it('offline: the handover is kept on the phone and the card says so', async () =
   await fireEvent.press(within(await card('ORD-1-abcd')).getByRole('button', { name: 'Delivered' }));
   await fireEvent.press(sheet().getByRole('button', { name: 'Paid' }));
   await waitFor(async () => expect((await getQueue()).map((i) => i.action.kind)).toEqual(['delivered', 'paid']));
+  expect(screen.queryByTestId('undo-bar')).toBeNull(); // two steps sends at once: there is nothing to undo
   await fireEvent.press(screen.getByRole('button', { name: 'All' }));
   expect(within(await card('ORD-1-abcd')).getByText('Waiting to send')).toBeTruthy();
 });

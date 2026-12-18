@@ -150,7 +150,8 @@ export default function StopsScreen() {
 
   // One-tap: the shared Undo bar ticks while any handover is inside its window
   const [now, setNow] = useState(() => Date.now());
-  const bar = pendingBar(queue, now);
+  // `now` only ticks while something is inside its window; never judge a new item by an old clock
+  const bar = pendingBar(queue, Math.max(now, Date.now()));
   const anyPending = queue.some((i) => i.state === 'waiting' && i.sendAfter > Date.now());
   useEffect(() => {
     if (!anyPending) return;
