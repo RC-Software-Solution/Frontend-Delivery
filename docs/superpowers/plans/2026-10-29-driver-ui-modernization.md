@@ -361,6 +361,7 @@ test('the brand and attention fills are never text colours (they cannot pass)', 
 });
 
 test('rider sizes from the spec', () => {
+  expect(type.micro).toBeGreaterThanOrEqual(16);
   expect(type.body).toBeGreaterThanOrEqual(18);
   expect(type.title).toBeGreaterThanOrEqual(22);
   expect(type.count).toBeGreaterThanOrEqual(40);
@@ -412,7 +413,7 @@ export type StatusKey = keyof typeof status;
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 export const radius = { sm: 8, md: 12, lg: 20, pill: 999 } as const;
-export const type = { micro: 14, caption: 16, body: 18, title: 22, h1: 28, count: 40 } as const;
+export const type = { micro: 16, caption: 16, body: 18, title: 22, h1: 28, count: 40 } as const;
 export const touch = { min: 56, primary: 64, gap: 16 } as const;
 
 export const shadow = {
@@ -1272,7 +1273,7 @@ git commit -m "feat(i18n): English and Sinhala strings, settings store for langu
 **Interfaces:**
 - Consumes: `DeliveryOrder` (`services/types/api.types.ts`), `matchesSearch`, `statusGroup` (`services/delivery/orderView.ts`), `QueueItem` (type only, from Task 10's `services/delivery/actionQueue.ts` — this task defines the type there first, see Step 3).
 - Produces:
-  - `shortRef(orderId: string): string` → `'#6O7L'`
+  - `shortRef(orderId: string): string` → `'#6D7T'` (v2 A4 mapping)
   - `phoneEnding(phone: string): string | null` → last 4 digits
   - `duplicateNameKeys(orders: DeliveryOrder[]): Set<string>`; `nameKey(name: string): string`
   - `groupByAddress(orders: DeliveryOrder[]): { address: string | null; orders: DeliveryOrder[] }[]`
@@ -1297,8 +1298,8 @@ const item = (over: Partial<QueueItem>): QueueItem => ({
   id: 'q1', orderId: 'ORD-1792999353509-9f6o7l', action: { kind: 'delivered' }, createdAt: 1, sendAfter: 1, state: 'waiting', ...over,
 });
 
-it('shortRef is the last four letters or digits, upper-case, with #', () => {
-  expect(shortRef('ORD-1792999353509-9f6o7l')).toBe('#6O7L');
+it('shortRef is the last four letters or digits, upper-case, look-alikes mapped, with #', () => {
+  expect(shortRef('ORD-1792999353509-9f6o7l')).toBe('#6D7T'); // v2 A4: O,0 -> D; 1,I,L -> T
   expect(shortRef('ab')).toBe('#AB');
   expect(shortRef('')).toBe('#');
 });
@@ -1637,7 +1638,7 @@ Expected: FAIL, `_resetQueueForTests` / `enqueue` is not a function.
 ```ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'rc_action_queue';
+const KEY = 'rc_action_queue'; // v2 A3: the real key is `rc_action_queue:<userId>` (see V4)
 let items: QueueItem[] | null = null;
 let counter = 0;
 let running: Promise<FlushResult> | null = null;
@@ -1702,7 +1703,8 @@ const DONE_FROM: Partial<Record<QueuedAction['kind'], string[]>> = {
   failed: ['delivery_failed'],
 };
 const alreadyApplied = (item: QueueItem, e: any) => e?.status === 409 && (DONE_FROM[item.action.kind] ?? []).includes(e?.details?.from);
-const keepForLater = (e: any) => !e?.status || e.status === 401 || e.status >= 500;
+// v2 A1: 401 pauses (sign in again), 408 / 429 / 5xx retry later; v2 A2: a refused Delivered refuses its dependent payment.
+const keepForLater = (e: any) => !e?.status || e.status === 401 || e.status === 408 || e.status === 429 || e.status >= 500;
 
 export function flush(send: (item: QueueItem) => Promise<unknown>, now: number = Date.now()): Promise<FlushResult> {
   if (running) return running;

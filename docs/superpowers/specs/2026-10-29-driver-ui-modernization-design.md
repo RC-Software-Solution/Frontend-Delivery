@@ -2,6 +2,8 @@
 
 **Date:** 2026-10-29 · **Branch:** `feat/driver-ui-modernization` (local, cut from `feat/driver-delivery-flow` at `e0b853a`) · **Status:** direction approved by the product owner on 2026-10-29 (approach 1); proposed defaults in §6 are confirmed at the gates.
 
+**Amended by** `2026-10-29-driver-ui-v2-visual-refresh-design.md` (A1–A6). Where the two disagree, the addendum wins.
+
 ## 1. Goal
 
 Make the delivery app work for people who deliver by **motorcycle or tuk-tuk**. The phone has two jobs, and the app is designed around both:
@@ -115,10 +117,10 @@ Areas ──"Manage areas"──> Manage areas (take / release areas for a meal)
 - Orders are grouped by address, so one hostel's orders sit together: a section header "Hostel A · 4 orders". Within a group, by name.
 - **Stop card:**
   - the customer name (22, bold);
-  - the short reference chip `#6O7L` (§6.8) and the status chip;
+  - the short reference chip `#6D7T` (§6.8) and the status chip;
   - the last four phone digits "…4567" when another order in this area has the same name (case- and space-insensitive);
   - address, items ("Rice × 2"), parcel count, the amount large;
-  - a **Call** button (56 dp, opens the dialler with `tel:`) when a phone number exists;
+  - a **Call** button (56 dp, opens the dialler with `tel:`) when a phone number exists and the order is not in a hostel group (an address with two or more orders in the area; A5);
   - the main handover buttons (§6.5) when the order is on the way;
   - a "More" button (56 dp) for the secondary actions: Mark unpaid (story 8, before delivery), Mark paid, and the payment corrections (a paid order can be changed to not paid, an unpaid one to paid);
   - the queue state, when there is one: "Waiting to send" or "Not sent: <server message>" with Dismiss.
@@ -157,7 +159,7 @@ Areas ──"Manage areas"──> Manage areas (take / release areas for a meal)
 ### 6.6 Waiting actions (offline queue)
 
 - Every write from the driver (Delivered, Failed, Paid, Not paid) goes through one queue stored on the phone (AsyncStorage `rc_action_queue`). Start delivery and Manage areas stay direct: they need the server's answer (409 when ordering is open, area already taken).
-- Each item is `{ id, orderId, action, sendAfter, createdAt, state: 'waiting' | 'refused', error? }`, sent in `createdAt` order, one at a time. A send runs:
+- Each item is `{ id, orderId, action, sendAfter, createdAt, state: 'waiting' | 'refused', error?, dependsOn? }`. A payment item queued with a handover carries `dependsOn` (the Delivered item's id); if that item is refused, the payment item is refused too with "Delivery was not sent" (A2). The storage key includes the user id, `rc_action_queue:<userId>`, so a second driver on the same phone never sends the first driver's items (A3), sent in `createdAt` order, one at a time. A send runs:
   - on queueing;
   - when the app returns to the foreground;
   - every 15 s while items are waiting;
@@ -165,7 +167,8 @@ Areas ──"Manage areas"──> Manage areas (take / release areas for a meal)
 - Results:
   - **Success** removes the item.
   - **No response** (status 0, `NETWORK_ERROR`) stops the run and keeps everything.
-  - **5xx** keeps the item for the next run.
+  - **5xx, 408 and 429** keep the item for the next run (A1).
+  - **401** pauses the queue and asks the driver to sign in again; items stay waiting (A1).
   - **409 where the server says the order is already in the target status** (`details.from` is the target, or `completed` for delivered) removes the item, because a lost response had already been applied.
   - **Any other 4xx** marks the item **refused** with the server's message, and the card shows it until dismissed.
 - Counts stay the server's numbers. The waiting count is shown beside them ("3 updates waiting to send"), not mixed into them.
@@ -180,7 +183,7 @@ Areas ──"Manage areas"──> Manage areas (take / release areas for a meal)
 
 ### 6.8 Short order reference
 
-- `shortRef(orderId)` = the last four letters or digits of the order ID, upper-case, with `#` in front: `ORD-1792999353509-9f6o7l` → `#6O7L`.
+- `shortRef(orderId)` = the last four letters or digits of the order ID, upper-case, with the look-alikes mapped (`0`, `O` → `D`; `1`, `I`, `L` → `T`) and `#` in front: `ORD-1792999353509-9f6o7l` → `#6D7T` (A4).
 - Shown on every card and searchable. The kitchen label must print the same text, so **Admin must show the same reference** on the kitchen's order list. That change is in the Admin repo, outside this plan, and is a follow-up (client note).
 
 ### 6.9 Visual language
@@ -223,7 +226,7 @@ Status chips (all ≥ 7):
 | Cancelled | `#3D3D3D` on `#EEEEEE` | 9.36 |
 | Unpaid | `#6B4500` on `#FFF3D6` | 7.69 |
 
-Type scale: `micro` 14, `caption` 16, `body` 18, `title` 22, `h1` 28, `count` 40. Spacing 4 / 8 / 16 / 24 / 32. Radii 8 / 12 / 20 / pill.
+Type scale: `micro` 16 (A6), `caption` 16, `body` 18, `title` 22, `h1` 28, `count` 40. Spacing 4 / 8 / 16 / 24 / 32. Radii 8 / 12 / 20 / pill.
 
 ### 6.10 Decisions proposed with defaults (confirm at the gates)
 
