@@ -1,13 +1,3 @@
-import React from 'react'
-import HomeScreen from "../../screens/home/home.screen";
-import {GestureHandlerRootView} from 'react-native-gesture-handler'
+import AreasScreen from '@/screens/areas/areas.screen';
 
-const index = () => {
-  return (
-     <GestureHandlerRootView style={{ flex: 1 }}>
-    <HomeScreen/>
-    </GestureHandlerRootView>
-  )
-}
-
-export default index
+export default AreasScreen;

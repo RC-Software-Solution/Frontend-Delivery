@@ -1,13 +1,23 @@
 import { Stack } from 'expo-router';
 import React from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { QueueRunner } from '@/hooks/useActionQueue';
+import { SettingsProvider } from '@/services/settings/SettingsContext';
+import { color } from '@/theme';
 
 export default function RootLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="(routes)/login/index" />
-      <Stack.Screen name="(routes)/area-selection/index" />
-      <Stack.Screen name="(tabs)" />
-    </Stack>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
+      <SettingsProvider>
+        <QueueRunner />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(routes)/login/index" />
+          <Stack.Screen name="(routes)/stops/index" />
+          <Stack.Screen name="(routes)/manage-areas/index" />
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+      </SettingsProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -6,6 +6,7 @@ import { Nunito_400Regular, Nunito_700Bold } from "@expo-google-fonts/nunito";
 import { Raleway_700Bold, useFonts } from "@expo-google-fonts/raleway";
 import { Entypo, Ionicons } from "@expo/vector-icons";
 import { clearDeliveryStorage } from '@/services/delivery/selection';
+import { setQueueUser } from '@/services/delivery/actionQueue';
 import { router } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { getFcmToken } from "@/services/push/push.service";
@@ -82,20 +83,9 @@ export default function LoginScreen() {
       // Clear previous session selections and summaries to start fresh
       try { await clearDeliveryStorage(); } catch {}
 
-      // Show success message
-      Alert.alert(
-        "Login Successful! 🎉", 
-        `Welcome back, ${response.user.full_name}!`,
-        [
-          {
-            text: "Continue",
-            onPress: () => {
-              // Navigate to main delivery app screens
-              router.push("/(routes)/area-selection");
-            }
-          }
-        ]
-      );
+      // The driver's own offline queue (v2 A3)
+      await setQueueUser(response.user.id);
+      router.replace("/(tabs)");
 
     } catch (error: any) {
       console.error("❌ Login error:", error);
