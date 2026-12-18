@@ -75,7 +75,7 @@ it('every card shows its short reference, and search finds it', async () => {
 });
 
 it('Call opens the dialler with the customer phone', async () => {
-  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await render(<StopsScreen />);
   await fireEvent.press(await screen.findByTestId('toggle-ORD-1-c000')); // v2 D3: Call is in the expanded card
   await fireEvent.press(within(screen.getByTestId('stop-ORD-1-c000')).getByRole('button', { name: 'Call Nimal' }));
