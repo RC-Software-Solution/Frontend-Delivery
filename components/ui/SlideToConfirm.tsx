@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { hapticTap } from '@/services/haptics';
 import { color, radius, touch } from '@/theme';
 import { AppText } from './AppText';
@@ -24,7 +25,8 @@ export function SlideToConfirm({ label, onConfirm, disabled = false }: { label: 
       x.value = Math.max(0, Math.min(e.translationX, width - THUMB));
     })
     .onEnd((e) => {
-      if (shouldConfirm(e.translationX, width, THUMB)) runOnJS(fire)();
+      // shouldConfirm is a worklet: a plain JS function called here aborts the app (Reanimated 4)
+      if (shouldConfirm(e.translationX, width, THUMB)) scheduleOnRN(fire);
       x.value = withSpring(0);
     });
 
