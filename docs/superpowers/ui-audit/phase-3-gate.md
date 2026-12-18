@@ -52,7 +52,7 @@ This page does not claim the app matches the mockups. Every difference found is 
 ![Settings](after/10-settings.png) ![Log out blocked](after/19-logout-blocked.png) ![Manage areas](after/15-manage-areas.png)
 
 - The tab bar is the v2 floating card, with a filled active icon and the Unpaid badge (visible in most screenshots).
-- **Difference:** Manage areas opens on the default meal (the latest closed one), not on the meal chosen on Areas. Owner: small follow-up.
+- Manage areas opened on the default meal in this screenshot. It now opens on the meal chosen on Areas (fixed after the run, covered by jest).
 
 ## Offline · spec §6.6, success criterion 6
 
