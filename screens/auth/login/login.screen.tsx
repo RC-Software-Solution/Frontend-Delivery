@@ -88,7 +88,7 @@ export default function LoginScreen() {
           <Field
             label={t('login.email')}
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(v) => { setEmail(v); setMissing((m) => ({ ...m, email: false })); }}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
@@ -99,7 +99,7 @@ export default function LoginScreen() {
           <Field
             label={t('login.password')}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(v) => { setPassword(v); setMissing((m) => ({ ...m, password: false })); }}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             textContentType="password"

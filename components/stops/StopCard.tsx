@@ -70,18 +70,21 @@ function StopCardView({
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
         >
           <Avatar name={o.customer_name} />
+          {/* The name is how the driver finds the order (spec C4): it gets the full width, up to two lines */}
           <View style={{ flex: 1, gap: space.xs }}>
-            <AppText variant="title" weight="bold" numberOfLines={expanded ? undefined : 1}>{o.customer_name}</AppText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+            <AppText variant="title" weight="bold" numberOfLines={expanded ? undefined : 2}>{o.customer_name}</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
               <AppText variant="micro" weight="bold" style={{ backgroundColor: color.field, borderRadius: radius.sm, paddingHorizontal: space.sm, overflow: 'hidden', letterSpacing: 1 }}>
                 {ref}
               </AppText>
+              <AppText weight="bold" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{amount}</AppText>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
               <Chip label={t(`status.${chip}`)} tone={chip} />
               {payChip && chip !== 'waiting' && chip !== 'on_the_way' ? <Chip label={t(payChip === 'paid' ? 'pay.paid' : 'pay.unpaid')} tone={payChip} /> : null}
+              {digits ? <AppText weight="bold">{t('stops.phoneEnding', { digits })}</AppText> : null}
             </View>
-            {digits ? <AppText weight="bold">{t('stops.phoneEnding', { digits })}</AppText> : null}
           </View>
-          <AppText weight="bold" style={{ fontVariant: ['tabular-nums'] }}>{amount}</AppText>
           {handOver && handover === 'two_step' ? (
             <IconButton icon="checkmark" variant="primary" label={t('stops.delivered')} onPress={() => onDelivered(o)} />
           ) : null}

@@ -61,3 +61,11 @@ it('no Remember me', async () => {
   await render(<LoginScreen />);
   expect(screen.queryByText(/Remember me/i)).toBeNull();
 });
+
+it('a required-field message goes away once the driver types', async () => {
+  await render(<LoginScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'a');
+  expect(screen.queryByText('Email is required')).toBeNull();
+  expect(screen.getByText('Password is required')).toBeTruthy();
+});
