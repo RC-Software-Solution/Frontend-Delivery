@@ -14,6 +14,7 @@ import type { DeliverySession } from '@/services';
 import { waitingCount } from '@/services/delivery/actionQueue';
 import { AreaRow as AreaRowData, Overview, loadOverview } from '@/services/delivery/areaOverview';
 import { formatAmount } from '@/services/delivery/orderView';
+import { sendNow } from '@/services/delivery/sendQueued';
 import { useT } from '@/services/settings/SettingsContext';
 import { color, radius, space, status, touch } from '@/theme';
 
@@ -45,7 +46,8 @@ export default function AreasScreen() {
     }
   }, []);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Spec §6.6: focusing Areas also sends anything waiting
+  useFocusEffect(useCallback(() => { load(); sendNow(); }, [load]));
 
   // The server's counts change once waiting updates are sent: reload when the waiting count drops.
   const lastWaiting = useRef(waiting);

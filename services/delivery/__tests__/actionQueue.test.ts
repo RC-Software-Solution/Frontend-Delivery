@@ -170,3 +170,62 @@ it('tells listeners about each item the server accepted, including a 409 already
   }), 10);
   expect(seen).toEqual(['A:delivered', 'B:delivered']);
 });
+
+// Review findings (2026-12-18)
+
+it('a 401 pauses the queue: later runs send nothing and ask once, until the driver signs in again', async () => {
+  await enqueue('A', [{ kind: 'paid' }], { now: 1 });
+  const asked = jest.fn();
+  onAuthRequired(asked);
+  await flush(jest.fn(async () => { throw { status: 401, message: 'expired' }; }), 10);
+  const send = jest.fn(async () => ({}));
+  expect(await flush(send, 10)).toEqual({ sent: 0, refused: 0, stopped: true, authRequired: true });
+  expect(send).not.toHaveBeenCalled();
+  expect(asked).toHaveBeenCalledTimes(1);
+  await setQueueUser('test-user'); // signing in again lifts the pause
+  await flush(send, 10);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it('Undo while Delivered is being sent is refused, and the payment still goes out', async () => {
+  const added = await enqueue('A', [{ kind: 'delivered' }, { kind: 'paid' }], { now: 1 });
+  let release: () => void = () => {};
+  const send = jest.fn((i: QueueItem) => (i.action.kind === 'delivered' ? new Promise<void>((r) => { release = r; }) : Promise.resolve()));
+  const run = flush(send, 10);
+  await new Promise((r) => setTimeout(r, 20)); // Delivered is in flight
+  expect(await undo(added.map((i) => i.id))).toBe(false);
+  release();
+  await run;
+  expect(send.mock.calls.map(([i]) => i.action.kind)).toEqual(['delivered', 'paid']);
+  expect(await getQueue()).toEqual([]);
+});
+
+it('Undo is all or nothing: once part of a handover is sent, nothing is removed', async () => {
+  const added = await enqueue('A', [{ kind: 'delivered' }, { kind: 'paid' }], { now: 1 });
+  await undo([added[0].id]); // both items are still waiting, so this one goes
+  expect((await getQueue()).map((i) => i.id)).toEqual([added[1].id]);
+  expect(await undo(added.map((i) => i.id))).toBe(false); // the first is gone: refuse
+  expect((await getQueue()).map((i) => i.id)).toEqual([added[1].id]);
+});
+
+it('Dismiss removes every refused item of a card at once', async () => {
+  await enqueue('A', [{ kind: 'delivered' }, { kind: 'paid' }], { now: 1 });
+  await flush(jest.fn(async () => { throw { status: 409, message: 'Order cancelled', details: { from: 'cancelled' } }; }), 10);
+  const ids = (await getQueue()).map((i) => i.id);
+  expect(ids).toHaveLength(2);
+  await dismiss(ids);
+  expect(await getQueue()).toEqual([]);
+});
+
+it('a send requested during a run is picked up by the same run', async () => {
+  await enqueue('A', [{ kind: 'paid' }], { now: 1 });
+  let release: () => void = () => {};
+  const send = jest.fn((i: QueueItem) => (i.orderId === 'A' ? new Promise<void>((r) => { release = r; }) : Promise.resolve()));
+  const first = flush(send);
+  await new Promise((r) => setTimeout(r, 20));
+  await enqueue('B', [{ kind: 'paid' }]);
+  expect(flush(send)).toBe(first);
+  release();
+  await first;
+  expect(send.mock.calls.map(([i]) => i.orderId)).toEqual(['A', 'B']);
+});

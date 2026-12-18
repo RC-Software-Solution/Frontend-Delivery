@@ -36,12 +36,20 @@ let running: Promise<FlushResult> | null = null;
 const listeners = new Set<(items: QueueItem[]) => void>();
 const authListeners = new Set<() => void>();
 const sentListeners = new Set<(item: QueueItem) => void>();
+let lock: Promise<unknown> = Promise.resolve();
+let paused = false;
+let rerun = false;
+const inFlight = new Set<string>();
 
 const keyFor = (user: string) => `${PREFIX}:${user}`;
 
-/** Which driver's queue is active. Call with the signed-in user's id, and null after log out. */
+/**
+ * Which driver's queue is active. Call with the signed-in user's id, and null after log out.
+ * Signing in (again) also lifts a 401 pause.
+ */
 export async function setQueueUser(id: string | number | null | undefined): Promise<void> {
   const next = id === null || id === undefined || id === '' ? null : String(id);
+  paused = false;
   if (next === userId && items !== null) return;
   userId = next;
   items = null;
@@ -50,6 +58,8 @@ export async function setQueueUser(id: string | number | null | undefined): Prom
 }
 
 export const queueUser = () => userId;
+/** True after a 401 until the driver signs in again (v2 A1). */
+export const queuePaused = () => paused;
 
 async function load(): Promise<QueueItem[]> {
   if (items === null) {
@@ -69,14 +79,28 @@ async function load(): Promise<QueueItem[]> {
   return items;
 }
 
-async function save(next: QueueItem[], user: string | null = userId): Promise<void> {
-  if (user === null || user !== userId) return;
-  items = next;
-  await AsyncStorage.setItem(keyFor(user), JSON.stringify(next));
-  for (const l of listeners) l(next);
+/**
+ * Every change to the queue is a read-modify-write run one at a time, so two changes started in the
+ * same tick (Dismiss on two items, a handover queued during a send) never overwrite each other.
+ */
+function update<T>(change: (list: QueueItem[]) => { next: QueueItem[]; result: T }, user: string | null = userId): Promise<T | undefined> {
+  const run = lock.then(async () => {
+    if (user === null || user !== userId) return undefined;
+    const current = await load();
+    const { next, result } = change(current);
+    if (user !== userId) return undefined;
+    if (next === current) return result; // nothing changed: no write, no notification
+    items = next;
+    await AsyncStorage.setItem(keyFor(user), JSON.stringify(next));
+    for (const l of listeners) l(next);
+    return result;
+  });
+  lock = run.catch(() => undefined);
+  return run;
 }
 
 export async function getQueue(): Promise<QueueItem[]> {
+  await lock;
   return [...(await load())];
 }
 
@@ -120,18 +144,27 @@ export async function enqueue(orderId: string, actions: QueuedAction[], opts: { 
     if (action.kind === 'delivered') deliveredId = id;
     return item;
   });
-  await save([...(await load()), ...added]);
+  await update((list) => ({ next: [...list, ...added], result: undefined }));
   return added;
 }
 
-/** Removes waiting items only (an item already refused stays until dismissed). */
-export async function undo(ids: string[]): Promise<void> {
-  await save((await load()).filter((i) => !(ids.includes(i.id) && i.state === 'waiting')));
+/**
+ * Takes back a handover. All or nothing: when any of its items is being sent or already went out,
+ * nothing is removed and the answer is false, so Delivered is never sent without its payment.
+ */
+export async function undo(ids: string[]): Promise<boolean> {
+  const done = await update((list) => {
+    const present = list.filter((i) => ids.includes(i.id) && i.state === 'waiting');
+    const ok = present.length === ids.length && !ids.some((id) => inFlight.has(id));
+    return ok ? { next: list.filter((i) => !ids.includes(i.id)), result: true } : { next: list, result: false };
+  });
+  return done === true;
 }
 
-/** Removes a refused item. */
-export async function dismiss(id: string): Promise<void> {
-  await save((await load()).filter((i) => !(i.id === id && i.state === 'refused')));
+/** Removes refused items (one card can hold two: Delivered and its payment). */
+export async function dismiss(ids: string | string[]): Promise<void> {
+  const all = Array.isArray(ids) ? ids : [ids];
+  await update((list) => ({ next: list.filter((i) => !(all.includes(i.id) && i.state === 'refused')), result: undefined }));
 }
 
 // A lost response can make a retry hit "already done": the order is then in the target status.
@@ -143,50 +176,79 @@ const alreadyApplied = (item: QueueItem, e: any) => e?.status === 409 && (DONE_F
 // v2 A1: no response, 408, 429 and 5xx are retried later; 401 pauses until the driver signs in again.
 const keepForLater = (e: any) => !e?.status || e.status === 408 || e.status === 429 || e.status >= 500;
 
-export function flush(send: (item: QueueItem) => Promise<unknown>, now: number = Date.now()): Promise<FlushResult> {
-  if (running) return running;
-  running = (async () => {
-    const result: FlushResult = { sent: 0, refused: 0, stopped: false };
-    const user = userId;
-    if (user === null) return result;
-    for (const item of await getQueue()) {
-      if (userId !== user) break;
-      if (item.state !== 'waiting' || item.sendAfter > now) continue;
-      const current = await load();
-      // Undo may have removed it while an earlier item was sending
-      if (!current.some((i) => i.id === item.id)) continue;
+const remove = (id: string) => (list: QueueItem[]) => ({ next: list.filter((i) => i.id !== id), result: undefined });
+
+async function pass(send: (item: QueueItem) => Promise<unknown>, now: number, result: FlushResult): Promise<void> {
+  const user = userId;
+  if (user === null) return;
+  for (const item of await getQueue()) {
+    if (userId !== user || paused) return;
+    if (item.state !== 'waiting' || item.sendAfter > now) continue;
+    // Claim the item, unless Undo removed it while an earlier item was sending
+    const claimed = await update((list) => {
+      const here = list.find((i) => i.id === item.id && i.state === 'waiting');
+      if (!here) return { next: list, result: 'gone' as const };
       // v2 A2: a payment never goes out after its Delivered item was refused
-      const parent = item.dependsOn ? current.find((i) => i.id === item.dependsOn) : undefined;
+      const parent = item.dependsOn ? list.find((i) => i.id === item.dependsOn) : undefined;
       if (parent?.state === 'refused') {
-        result.refused++;
-        await save(current.map((i) => (i.id === item.id ? { ...i, state: 'refused', error: DEPENDENCY_REFUSED } : i)), user);
-        continue;
+        return { next: list.map((i) => (i.id === item.id ? { ...i, state: 'refused' as const, error: DEPENDENCY_REFUSED } : i)), result: 'refused' as const };
       }
-      try {
-        await send(item);
+      inFlight.add(item.id);
+      return { next: list, result: 'send' as const };
+    }, user);
+    if (claimed === 'refused') result.refused++;
+    if (claimed !== 'send') continue;
+    try {
+      await send(item);
+      result.sent++;
+      for (const l of sentListeners) l(item);
+      await update(remove(item.id), user);
+    } catch (e: any) {
+      if (alreadyApplied(item, e)) {
         result.sent++;
         for (const l of sentListeners) l(item);
-        await save((await load()).filter((i) => i.id !== item.id), user);
-      } catch (e: any) {
-        if (alreadyApplied(item, e)) {
-          result.sent++;
-          for (const l of sentListeners) l(item);
-          await save((await load()).filter((i) => i.id !== item.id), user);
-        } else if (e?.status === 401) {
-          result.stopped = true;
-          result.authRequired = true;
-          for (const l of authListeners) l();
-          break;
-        } else if (keepForLater(e)) {
-          result.stopped = true;
-          break;
-        } else {
-          result.refused++;
-          const message = e?.message ?? String(e);
-          await save((await load()).map((i) => (i.id === item.id ? { ...i, state: 'refused', error: message } : i)), user);
-        }
+        await update(remove(item.id), user);
+      } else if (e?.status === 401) {
+        result.stopped = true;
+        result.authRequired = true;
+        paused = true;
+        for (const l of authListeners) l();
+        return;
+      } else if (keepForLater(e)) {
+        result.stopped = true;
+        return;
+      } else {
+        result.refused++;
+        const message = e?.message ?? String(e);
+        await update((list) => ({ next: list.map((i) => (i.id === item.id ? { ...i, state: 'refused' as const, error: message } : i)), result: undefined }), user);
       }
+    } finally {
+      inFlight.delete(item.id);
     }
+  }
+}
+
+/**
+ * Sends every due item in order, one at a time. A second call while a run is going returns the same
+ * run, which then makes one more pass so an item queued meanwhile is not left for the 15 s retry.
+ * Nothing is sent while a 401 pause holds (v2 A1).
+ */
+export function flush(send: (item: QueueItem) => Promise<unknown>, now?: number): Promise<FlushResult> {
+  if (running) {
+    rerun = true;
+    return running;
+  }
+  running = (async () => {
+    const result: FlushResult = { sent: 0, refused: 0, stopped: false };
+    do {
+      rerun = false;
+      if (paused) {
+        result.stopped = true;
+        result.authRequired = true;
+        break;
+      }
+      await pass(send, now ?? Date.now(), result);
+    } while (rerun && !result.stopped);
     return result;
   })().finally(() => { running = null; });
   return running;
@@ -197,6 +259,10 @@ export function _resetQueueForTests(user: string | null = 'test-user'): void {
   userId = user;
   items = null;
   running = null;
+  paused = false;
+  rerun = false;
+  lock = Promise.resolve();
+  inFlight.clear();
   listeners.clear();
   authListeners.clear();
   sentListeners.clear();

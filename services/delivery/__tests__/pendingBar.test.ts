@@ -21,3 +21,8 @@ it('counts handovers (not items) still inside their window; Undo takes the newes
 it('ignores refused items', () => {
   expect(pendingBar([item('a', 'A', 3000, 'delivered', 'refused')], 1000).count).toBe(0);
 });
+
+it('an item inside the grace period before its send is no longer offered for Undo', () => {
+  expect(pendingBar([item('a', 'A', 1300)], 1000, 400).count).toBe(0);
+  expect(pendingBar([item('a', 'A', 1500)], 1000, 400).count).toBe(1);
+});

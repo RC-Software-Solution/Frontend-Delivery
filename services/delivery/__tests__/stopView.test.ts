@@ -103,3 +103,12 @@ it('items the server accepted since the last load stay applied, without a queue 
   expect(shown.payment_status).toBe('paid');
   expect(shown.queue).toBeUndefined();
 });
+
+it('a refused card shows the server reason, not the follow-on "Delivery was not sent"', () => {
+  const [shown] = overlayQueue([order({})], [
+    item({ id: 'q1', state: 'refused', error: 'Order cancelled' }),
+    item({ id: 'q2', action: { kind: 'paid' }, state: 'refused', error: 'Delivery was not sent' }),
+  ]);
+  expect(shown.queueError).toBe('Order cancelled');
+  expect(shown.queueIds).toEqual(['q1', 'q2']);
+});

@@ -1,5 +1,5 @@
 import type { DeliveryOrder } from '../types/api.types';
-import type { QueueItem } from './actionQueue';
+import { DEPENDENCY_REFUSED, type QueueItem } from './actionQueue';
 import { matchesSearch, statusGroup } from './orderView';
 
 // v2 A4: no O/0 or I/1/L confusion on a label or a screen.
@@ -87,7 +87,8 @@ export function overlayQueue(orders: DeliveryOrder[], items: QueueItem[], sent: 
     for (const i of mine) {
       if (i.state === 'refused') {
         shown.queue = 'refused';
-        shown.queueError = i.error;
+        // Show the server's reason, not the follow-on "Delivery was not sent" of a dependent payment
+        if (!shown.queueError || shown.queueError === DEPENDENCY_REFUSED) shown.queueError = i.error;
         continue;
       }
       if (!shown.queue) shown.queue = 'waiting';

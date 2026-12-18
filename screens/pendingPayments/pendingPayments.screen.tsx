@@ -107,7 +107,7 @@ export default function PendingPaymentsScreen() {
         {o.queue === 'refused' ? (
           <View style={{ backgroundColor: status.failed.bg, borderRadius: radius.md, padding: space.sm, gap: space.sm }}>
             <AppText variant="caption" weight="bold" style={{ color: status.failed.fg }}>{t('queue.cardRefused', { message: o.queueError ?? '' })}</AppText>
-            <AppButton title={t('common.dismiss')} variant="outline" onPress={() => o.queueIds.forEach((id) => dismiss(id))} />
+            <AppButton title={t('common.dismiss')} variant="outline" onPress={() => { dismiss(o.queueIds); }} />
           </View>
         ) : (
           <AppButton title={t('more.markPaid')} icon="cash-outline" onPress={() => setConfirmFor(o)} />

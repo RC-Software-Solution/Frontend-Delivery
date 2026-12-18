@@ -85,6 +85,7 @@ const si: Record<keyof typeof en, string> = {
   'handover.deliveredAskPaid': '{name} වෙත බෙදාහැරියා. මුදල් ගෙව්වාද?',
   'handover.slidePaid': 'ස්ලයිඩ් කරන්න: බෙදාහැරියා, ගෙව්වා',
   'handover.pending': 'බලාපොරොත්තුවෙන් {count}',
+  'handover.undoTooLate': 'අහෝසි කිරීමට ප්‍රමාදයි: මෙම යාවත්කාලීනය දැනටමත් යවමින් පවතී.',
   'handover.undo': 'අහෝසි කරන්න',
   'handover.undoBar': '{name} වෙත බෙදාහැරියා · {payment}',
   'handover.sendingIn': 'තත්පර {seconds} කින් යවයි',

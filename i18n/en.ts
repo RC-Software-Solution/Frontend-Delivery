@@ -83,6 +83,7 @@ const en = {
   'handover.deliveredAskPaid': 'Delivered to {name}. Was it paid?',
   'handover.slidePaid': 'Slide: delivered, paid',
   'handover.pending': '{count} pending',
+  'handover.undoTooLate': 'Too late to undo: this update is already being sent.',
   'handover.undo': 'Undo',
   'handover.undoBar': 'Delivered to {name} · {payment}',
   'handover.sendingIn': 'Sending in {seconds} s',

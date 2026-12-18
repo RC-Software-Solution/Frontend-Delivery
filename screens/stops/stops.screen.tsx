@@ -20,8 +20,9 @@ import { SuccessCheck } from '@/components/ui/SuccessCheck';
 import { useActionQueue, useSentSinceLoad } from '@/hooks/useActionQueue';
 import { DeliveryOrder, DriverSummary, ErrorUtils, MealTime, deliveryService, menuApi } from '@/services';
 import { dismiss, undo, waitingCount } from '@/services/delivery/actionQueue';
-import { UNDO_MS } from '@/services/delivery/failReasons';
+import { UNDO_GRACE_MS, UNDO_MS } from '@/services/delivery/failReasons';
 import { handOver, queueAction } from '@/services/delivery/handover';
+import { sendNow } from '@/services/delivery/sendQueued';
 import { pendingBar } from '@/services/delivery/pendingBar';
 import { OrderFilter, formatAmount, needsStart, statusGroup } from '@/services/delivery/orderView';
 import { MoreAction, ShownOrder, duplicateNameKeys, groupByAddress, matchesStop, moreActions, nameKey, overlayQueue, shortRef } from '@/services/delivery/stopView';
@@ -81,7 +82,8 @@ export default function StopsScreen() {
     }
   }, [areaId, mealTime, date, sessionId, loaded]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Spec §6.6: focusing Stops also sends anything waiting
+  useFocusEffect(useCallback(() => { load(); sendNow(); }, [load]));
 
   const lastWaiting = useRef(waiting);
   useEffect(() => {
@@ -112,7 +114,7 @@ export default function StopsScreen() {
   }, [shown, filter, query, t]);
 
   const toggle = useCallback((id: string) => setExpandedId((cur) => (cur === id ? null : id)), []);
-  const onDismiss = useCallback((ids: string[]) => { ids.forEach((id) => dismiss(id)); }, []);
+  const onDismiss = useCallback((ids: string[]) => { dismiss(ids); }, []);
 
   // Hand-over sheets: which order each one is open for
   const [paymentFor, setPaymentFor] = useState<ShownOrder | null>(null);
@@ -151,7 +153,8 @@ export default function StopsScreen() {
   // One-tap: the shared Undo bar ticks while any handover is inside its window
   const [now, setNow] = useState(() => Date.now());
   // `now` only ticks while something is inside its window; never judge a new item by an old clock
-  const bar = pendingBar(queue, Math.max(now, Date.now()));
+  // The bar goes 400 ms before the send starts, so Undo is never offered for an update already going out
+  const bar = pendingBar(queue, Math.max(now, Date.now()), UNDO_GRACE_MS);
   const anyPending = queue.some((i) => i.state === 'waiting' && i.sendAfter > Date.now());
   useEffect(() => {
     if (!anyPending) return;
@@ -310,7 +313,7 @@ export default function StopsScreen() {
       ) : null}
       {bar.count > 0 ? (
         <View style={{ position: 'absolute', left: space.md, right: space.md, bottom: space.lg }}>
-          <UndoBar count={bar.count} secondsLeft={bar.secondsLeft} lastLine={lastLine} onUndo={() => { undo(bar.lastIds); }} />
+          <UndoBar count={bar.count} secondsLeft={bar.secondsLeft} lastLine={lastLine} onUndo={() => { undo(bar.lastIds).then((ok) => { if (!ok) Alert.alert(t('handover.undoTooLate')); }); }} />
         </View>
       ) : null}
       <PaymentSheet

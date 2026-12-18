@@ -10,8 +10,9 @@ export interface PendingBar {
 }
 
 /** The one-tap style's shared Undo bar (v2 D4). */
-export function pendingBar(items: QueueItem[], now: number): PendingBar {
-  const open = items.filter((i) => i.state === 'waiting' && i.sendAfter > now);
+export function pendingBar(items: QueueItem[], now: number, graceMs = 0): PendingBar {
+  // An item within graceMs of its send is no longer offered for Undo
+  const open = items.filter((i) => i.state === 'waiting' && i.sendAfter - graceMs > now);
   if (open.length === 0) return { count: 0, secondsLeft: 0, lastIds: [], lastOrderId: null };
   const batchOf = (i: QueueItem) => i.batch ?? i.id;
   const last = open.reduce((a, b) => (b.createdAt >= a.createdAt ? b : a));
