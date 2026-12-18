@@ -1,10 +1,14 @@
 /**
  * Token Utilities
- * Helper functions for JWT token management
+ * JWT helpers + token storage, encrypted by the OS (iOS Keychain / Android Keystore via expo-secure-store).
+ * Tokens used to live in plain AsyncStorage; a token saved there by an older build is moved over on first read.
  */
 
+import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_CONFIG } from '../config/api.config';
+
+const { ACCESS_TOKEN, REFRESH_TOKEN } = API_CONFIG.STORAGE_KEYS;
 
 export class TokenUtils {
   /**
@@ -32,52 +36,46 @@ export class TokenUtils {
     }
   }
 
-  /**
-   * Get access token from storage
-   */
-  static async getAccessToken(): Promise<string | null> {
+  /** Read from SecureStore; on first run move a token saved by an older build out of AsyncStorage */
+  private static async read(key: string): Promise<string | null> {
     try {
-      return await AsyncStorage.getItem(API_CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
+      const value = await SecureStore.getItemAsync(key);
+      if (value) return value;
+      const legacy = await AsyncStorage.getItem(key);
+      if (legacy) {
+        await SecureStore.setItemAsync(key, legacy);
+        await AsyncStorage.removeItem(key);
+      }
+      return legacy;
     } catch (error) {
-      console.error('Error getting access token:', error);
+      console.error(`Error reading ${key}:`, error);
       return null;
     }
   }
 
-  /**
-   * Get refresh token from storage
-   */
-  static async getRefreshToken(): Promise<string | null> {
+  /** Remove from both stores, so no copy survives in plain storage */
+  private static async remove(key: string): Promise<void> {
     try {
-      return await AsyncStorage.getItem(API_CONFIG.STORAGE_KEYS.REFRESH_TOKEN);
+      await Promise.all([SecureStore.deleteItemAsync(key), AsyncStorage.removeItem(key)]);
     } catch (error) {
-      console.error('Error getting refresh token:', error);
-      return null;
+      console.error(`Error removing ${key}:`, error);
     }
   }
 
-  /**
-   * Save access token to storage
-   */
-  static async saveAccessToken(token: string): Promise<void> {
-    try {
-      await AsyncStorage.setItem(API_CONFIG.STORAGE_KEYS.ACCESS_TOKEN, token);
-    } catch (error) {
-      console.error('Error saving access token:', error);
-      throw error;
-    }
+  static getAccessToken(): Promise<string | null> {
+    return this.read(ACCESS_TOKEN);
   }
 
-  /**
-   * Save refresh token to storage
-   */
-  static async saveRefreshToken(token: string): Promise<void> {
-    try {
-      await AsyncStorage.setItem(API_CONFIG.STORAGE_KEYS.REFRESH_TOKEN, token);
-    } catch (error) {
-      console.error('Error saving refresh token:', error);
-      throw error;
-    }
+  static getRefreshToken(): Promise<string | null> {
+    return this.read(REFRESH_TOKEN);
+  }
+
+  static saveAccessToken(token: string): Promise<void> {
+    return SecureStore.setItemAsync(ACCESS_TOKEN, token);
+  }
+
+  static saveRefreshToken(token: string): Promise<void> {
+    return SecureStore.setItemAsync(REFRESH_TOKEN, token);
   }
 
   /**
@@ -95,26 +93,12 @@ export class TokenUtils {
     }
   }
 
-  /**
-   * Remove access token from storage
-   */
-  static async removeAccessToken(): Promise<void> {
-    try {
-      await AsyncStorage.removeItem(API_CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
-    } catch (error) {
-      console.error('Error removing access token:', error);
-    }
+  static removeAccessToken(): Promise<void> {
+    return this.remove(ACCESS_TOKEN);
   }
 
-  /**
-   * Remove refresh token from storage
-   */
-  static async removeRefreshToken(): Promise<void> {
-    try {
-      await AsyncStorage.removeItem(API_CONFIG.STORAGE_KEYS.REFRESH_TOKEN);
-    } catch (error) {
-      console.error('Error removing refresh token:', error);
-    }
+  static removeRefreshToken(): Promise<void> {
+    return this.remove(REFRESH_TOKEN);
   }
 
   /**

@@ -1,50 +1,43 @@
-# Welcome to your Expo app 👋
+# RC Delivery (driver app)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo / React Native app (Expo SDK 58, expo-router) that RC delivery drivers use to pick their area and meal session, deliver orders and collect cash. See [OVERVIEW.md](OVERVIEW.md) for features and status.
 
-## Get started
+## Run it against the dev backend
 
-1. Install dependencies
+1. Start the backend dev stack (Backend repo): `docker compose -f docker/docker-compose.yml up -d`
+2. `npm install`
+3. `npx expo start`, then open it in Expo Go.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+In dev builds each service is called on its own port of the machine running Metro (`services/config/api.config.ts`). The backend's Docker ports listen on `127.0.0.1` only, so for the **iOS simulator** start Metro with:
 
 ```bash
-npm run reset-project
+REACT_NATIVE_PACKAGER_HOSTNAME=127.0.0.1 npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+A physical phone needs the backend reachable on your LAN IP. A dev build can also set `EXPO_PUBLIC_API_URL` to try a deployed API.
 
-## Learn more
+## Checks
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm test               # Jest unit and screen tests
+npx tsc --noEmit       # types
+npm run lint
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Release builds (EAS)
 
-## Join the community
+- `eas.json` has two profiles: `preview` (internal testers, staging API `https://api-staging.rcdelivery.com/api`) and `production` (store, `https://api.rcdelivery.com/api`).
+- Release builds use that single https base for every service; the API edge routes each path. They refuse to start without an https `EXPO_PUBLIC_API_URL`, and `app.config.ts` stops an EAS build that lacks one.
+- Check a release bundle has no dev hosts or secrets in it:
 
-Join our community of developers creating universal apps.
+  ```bash
+  EXPO_PUBLIC_API_URL=https://api.rcdelivery.com/api npx expo export --platform android --output-dir dist
+  npm run check-bundle -- dist https://api.rcdelivery.com/api
+  ```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Native projects are generated from `app.json` (Continuous Native Generation). `android/` and `ios/` are not committed; `npx expo prebuild` or EAS creates them.
+
+## Security notes
+
+- Access and refresh tokens are stored with `expo-secure-store` (iOS Keychain / Android Keystore). Tokens left in plain AsyncStorage by older builds are moved over on first launch, so drivers stay signed in after updating.
+- Only non-secret data (the driver's profile and selected area) lives in AsyncStorage.
