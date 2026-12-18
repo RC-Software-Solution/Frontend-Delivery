@@ -505,3 +505,21 @@ After V8 and the base plan's Phase 4 (device checklist, final review): the contr
 | A5 | V6 |
 | A6 `micro` 16, Sinhala bump | V0 (`micro`); the Sinhala `count` / `title` +2 sp is applied in V5 through `AppText` when `language === 'si'` and tested there |
 | §4 tokens | V2 |
+
+---
+
+## Rebuild notes (2026-12-18)
+
+This plan was carried out again together with the base plan (see the base plan's rebuild notes).
+
+| Task | Status | Notes |
+|---|---|---|
+| V0 Amend the docs | Done | Spec §6.3, §6.6, §6.8 and §6.9, and the base plan's Tasks 6, 9 and 10. |
+| V1 v2 boards, Gate 1 | **Skipped** | No v2 boards were drawn. The rebuild followed the spec text (D1–D7) and took the defaults for Gate 1: the system font (D7), the mapped reference (R), and slide to confirm. The simulator screenshots in `docs/superpowers/ui-audit/` are the material for the owner to review instead. |
+| V2 Tokens | Done | Added `tint` with its contrast test. |
+| V3 UI kit | Done | Two test fixes. 90% of 236 is 212.4, so the boundary is checked at 212 and 212.5. RNTL 14 keeps only the latest render. The legacy `Gesture.Pan` builder still works with RNGH 3.3's `GestureDetector`. **Fixed on the simulator:** `shouldConfirm` must be a worklet, and the callback uses `scheduleOnRN`. Without that, the end of a slide aborted Expo Go. |
+| V4 Reference, queue, pending bar | Done, adapted | The file is `stopView.ts`, not `stopHelpers.ts`. `pendingBar` counts handovers (batches), not items, and returns every item of the newest handover (`lastIds`). Undoing only the payment item would still have sent Delivered. |
+| V5 Areas hero | Done | |
+| V6 Collapsible card | Done | The name moved to the full width, with `#REF` and the amount on the row below, after names were cut to "Lahiru S…" on the simulator. The five-cards-per-screen criterion is not quite met with long names (four or five). |
+| V7 Handover | Done | The one-tap card stacks the slide over "Delivered, not paid", because a half-width slide was too narrow for its label. |
+| V8 Polish and motion | Done | The frame-time check was not run (Android only). |

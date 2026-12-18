@@ -2961,3 +2961,39 @@ Fix what they find (move strings into the dictionaries, colours into tokens). Th
 | §6.10 P1–P7 confirmed at Gate 1 | 5 |
 | §7 phases and gates | Phase gates after 3, 5, 11, 18 |
 | §9 success criteria | 19 (grep, gates), 20 (device, perf, Sinhala, offline) |
+
+---
+
+## Rebuild notes (2026-12-18)
+
+The code this plan produced in October was lost with the owner's laptop, and only the docs survived. The plan was carried out again on branch `claude/driver-ui-rebuild-401aa1`, cut from `origin/main` at `efe6657`. That base already includes PR #4: tokens in expo-secure-store, the `EXPO_PUBLIC_API_URL` release guard, `app.config.ts` and `eas.json`. The v2 plan was applied where it supersedes a task. The work ran on macOS with the iOS simulator (iPhone 16e, Expo Go), not the Android phone the plan names. The owner gates were not held as stops: the person who started the rebuild asked for every task to be implemented, so the defaults below stand until the owner decides otherwise.
+
+**Rulings taken at the defaults:** P1 system font (Raleway and Nunito removed). P2 the last four characters, with the v2 A4 look-alike mapping. P3 keep-awake on Areas and Stops. P4 a 5-second undo. P5 the four presets, sent in English. P6 no success alert and no Remember me. P7 log out blocked while updates wait.
+
+| Task | Status | Notes |
+|---|---|---|
+| 1 Scripts | Done | `asset-weight.sh` works with BSD stat (macOS). `perf-frames.sh` needs adb and was not run, because there was no Android phone. |
+| 2 Capture the "before" app | **Skipped** | Android device task; the October audit was never run (see the mockups README). The old screens are on `origin/main` if anyone needs them. |
+| 3 Audit report | **Skipped** | Depends on Task 2. Spec §5 keeps the code audit. |
+| 4–5 Boards and PNGs | Done (October) | The boards came over from `origin/feat/driver-ui-modernization`. |
+| 6 Tokens | Done | `micro` is 16 (A6). |
+| 7 UI kit | Done | Added `SearchField`, `TextBox`, `Field` and `Skeleton` to `components/ui/`, so no screen sets a font size (the Task 19 grep). |
+| 8 Strings and settings | Done | More keys were added as later tasks needed them. The English and Sinhala dictionaries still have the same keys (enforced by test). |
+| 9 Stop helpers | Done | `shortRef` maps look-alikes (A4). The plan's examples `#6O7L` / `#C000` read `#6D7T` / `#CDDD`. |
+| 10 Queue | Done, adapted | A1–A3 as in V4 (401 pauses and asks the driver to sign in again; 408 and 429 retry; `dependsOn`; key `rc_action_queue:<userId>`). Items of one handover share a `batch`. `onSent` lets screens keep showing a sent update until their next load. **Adapted to main:** `ErrorUtils.createApiError` lost the HTTP status when an already-normalised error was wrapped again (interceptor, then get/put, then service), so every failure became status 0. It now passes an `ApiError` through. Without that, the queue could not tell 401, 409 or 5xx apart. |
+| 11 Areas overview | Done | As written. |
+| 12 Navigation | Done | The tab bar went straight to its final shape (filled active icon). Login's alert was removed here; the full rewrite is Task 18. |
+| 13 Areas | Done as V5 | `formatAmount` avoids `Intl`. The test strings follow v2 (the to-deliver line is split, and the session line includes the meal). |
+| 14 Stops | Done as V6 | The tests open the card first: Call, Failed and More live in the expanded card. The name gets the full width (found on the simulator). |
+| 15 Handover | Done as V7 | `PaidSheet` became `PaymentSheet` (V7). **Adapted:** removing `failReasonModal` meant removing the old Home screen in this task, because Home was its only user. Haptics go through `services/haptics.ts`, so a missing engine never blocks a send. The More confirmation is a second step inside the same sheet, because two modals at once misbehave on iOS. |
+| 16 Unpaid | Done | `loadUnpaid` is shared with the tab badge (V8). |
+| 17 Settings | Done | Log out also closes the driver's queue (`setQueueUser(null)`). |
+| 18 Sign in, Manage areas | Done | Follows the `SignIn` board (no photo). The language buttons read "English" and "සිංහල", as in the plan's test, not "EN" and "සිං". |
+| 19 Cleanup | Done | Also removed the colour-scheme hooks and constants, and `formatRs`, `orderActions`, `STATUS_LABEL` and `visibleOrders`. All four greps print nothing. |
+| 20 Device pass | Partly | The checklist was rewritten. The pass ran on the iOS simulator, not Android (see `docs/DEVICE-CHECKLIST.md` and `docs/superpowers/ui-audit/phase-3-gate.md`). `perf-baseline.md` was not written, because there was no Android phone. The Sinhala list is `docs/client-notes/2026-12-18-sinhala-strings.md`. |
+| 21 Final review | Partly | One independent review agent read the queue, handover and screens; its findings are in the PR description. The owner's merge decision is still to come. |
+
+**Environment notes for whoever runs this next:**
+- `CI=1 npx expo start` runs Metro without file watching, so new and edited files do not reach the app. Start it without `CI=1`, with stdin from `/dev/null` if no TTY.
+- The shared Backend checkout must serve `feat/driver-delivery-flow`, or Areas, Stops and the summaries fail (404 on `/api/delivery/summary`).
+- Reanimated 4 aborts the app if a gesture callback calls a plain JS function. Anything a gesture calls on the UI thread must be a worklet.
