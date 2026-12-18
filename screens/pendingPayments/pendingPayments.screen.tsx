@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { SearchField } from '@/components/ui/SearchField';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useActionQueue } from '@/hooks/useActionQueue';
+import { useActionQueue, useSentSinceLoad } from '@/hooks/useActionQueue';
 import { DeliveryOrder, ErrorUtils } from '@/services';
 import { dismiss } from '@/services/delivery/actionQueue';
 import { queueAction } from '@/services/delivery/handover';
@@ -26,6 +26,7 @@ const isOffline = (e: any) => e?.status === 0 && e?.code === 'NETWORK_ERROR';
 export default function PendingPaymentsScreen() {
   const t = useT();
   const queue = useActionQueue();
+  const { sent, loaded } = useSentSinceLoad();
   const [orders, setOrders] = useState<DeliveryOrder[] | null>(null);
   const [areaNames, setAreaNames] = useState<Map<number, string>>(new Map());
   const [error, setError] = useState<unknown>(null);
@@ -36,17 +37,19 @@ export default function PendingPaymentsScreen() {
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
+    const startedAt = Date.now();
     try {
       const list = await loadUnpaid();
       if (seq !== loadSeq.current) return; // a newer load won
       setAreaNames(list.areaNames);
       setOrders(list.orders);
+      loaded(startedAt);
       setError(null);
     } catch (e) {
       if (seq !== loadSeq.current) return;
       setError(e);
     }
-  }, []);
+  }, [loaded]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -58,8 +61,8 @@ export default function PendingPaymentsScreen() {
 
   // A payment waiting to be sent already counts as paid on this phone; a refused one stays, with its message.
   const shown = useMemo(
-    () => overlayQueue(orders ?? [], queue).filter((o) => !(o.queue === 'waiting' && o.payment_status === 'paid')),
-    [orders, queue],
+    () => overlayQueue(orders ?? [], queue, sent).filter((o) => o.payment_status !== 'paid'),
+    [orders, queue, sent],
   );
   const visible = useMemo(() => shown.filter((o) => matchesStop(o, query)), [shown, query]);
   const today = colomboToday();

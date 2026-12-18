@@ -67,11 +67,23 @@ export function chipFor(o: Pick<DeliveryOrder, 'status'>): 'waiting' | 'on_the_w
 
 export type ShownOrder = DeliveryOrder & { queue?: 'waiting' | 'refused'; queueError?: string; queueIds: string[] };
 
-/** Orders as the driver should see them: waiting actions already applied, refusals flagged. */
-export function overlayQueue(orders: DeliveryOrder[], items: QueueItem[]): ShownOrder[] {
+const applyAction = (shown: ShownOrder, a: QueueItem['action']) => {
+  if (a.kind === 'delivered') shown.status = 'delivered';
+  if (a.kind === 'failed') { shown.status = 'delivery_failed'; shown.failure_reason = a.reason; }
+  if (a.kind === 'paid') shown.payment_status = 'paid';
+  if (a.kind === 'unpaid') shown.payment_status = 'unpaid';
+};
+
+/**
+ * Orders as the driver should see them: waiting actions already applied, refusals flagged.
+ * `sent` are items the server accepted since the orders were loaded: applied too, without a queue mark,
+ * so a card does not flash back to its old status until the next load arrives.
+ */
+export function overlayQueue(orders: DeliveryOrder[], items: QueueItem[], sent: QueueItem[] = []): ShownOrder[] {
   return orders.map((o) => {
     const mine = items.filter((i) => i.orderId === o.order_id);
     const shown: ShownOrder = { ...o, queueIds: mine.map((i) => i.id) };
+    for (const i of sent) if (i.orderId === o.order_id) applyAction(shown, i.action);
     for (const i of mine) {
       if (i.state === 'refused') {
         shown.queue = 'refused';
@@ -79,10 +91,7 @@ export function overlayQueue(orders: DeliveryOrder[], items: QueueItem[]): Shown
         continue;
       }
       if (!shown.queue) shown.queue = 'waiting';
-      if (i.action.kind === 'delivered') shown.status = 'delivered';
-      if (i.action.kind === 'failed') { shown.status = 'delivery_failed'; shown.failure_reason = i.action.reason; }
-      if (i.action.kind === 'paid') shown.payment_status = 'paid';
-      if (i.action.kind === 'unpaid') shown.payment_status = 'unpaid';
+      applyAction(shown, i.action);
     }
     return shown;
   });

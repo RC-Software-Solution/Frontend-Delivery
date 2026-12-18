@@ -19,7 +19,8 @@ jest.mock('@/services', () => ({
   menuApi: { getMyDeliverySessions: jest.fn(async () => [{ id: 7, meal_time: 'lunch', state: mockSessionState, mine: [3], taken: [] }]) },
 }));
 let mockQueue: any[] = [];
-jest.mock('@/hooks/useActionQueue', () => ({ useActionQueue: () => mockQueue }));
+const mockSent = { sent: [], loaded: () => undefined };
+jest.mock('@/hooks/useActionQueue', () => ({ useActionQueue: () => mockQueue, useSentSinceLoad: () => mockSent }));
 
 import { deliveryService } from '@/services';
 const svc = deliveryService as unknown as Record<'getSessionOrders' | 'getSummary' | 'startDelivery', jest.Mock>;

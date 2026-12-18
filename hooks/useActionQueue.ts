@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import { authService } from '@/services';
-import { QueueItem, getQueue, onAuthRequired, setQueueUser, subscribe, waitingCount } from '@/services/delivery/actionQueue';
+import { QueueItem, getQueue, onAuthRequired, onSent, setQueueUser, subscribe, waitingCount } from '@/services/delivery/actionQueue';
 import { sendNow } from '@/services/delivery/sendQueued';
 import { useT } from '@/services/settings/SettingsContext';
 
@@ -17,6 +17,18 @@ export function useActionQueue(): QueueItem[] {
     return () => { alive = false; off(); };
   }, []);
   return items;
+}
+
+/**
+ * Items the server accepted while this screen was showing. A screen overlays them until a load that
+ * started after they were sent has arrived (`loaded(startedAt)`), so a card never flashes back.
+ */
+export function useSentSinceLoad(): { sent: QueueItem[]; loaded: (startedAt: number) => void } {
+  const [sent, setSent] = useState<{ item: QueueItem; at: number }[]>([]);
+  useEffect(() => onSent((item) => setSent((s) => [...s, { item, at: Date.now() }])), []);
+  const loaded = useCallback((startedAt: number) => setSent((s) => (s.length ? s.filter((x) => x.at >= startedAt) : s)), []);
+  const items = useMemo(() => sent.map((x) => x.item), [sent]);
+  return { sent: items, loaded };
 }
 
 /** Mounted once at the root. Sends on start, on return to the foreground, and every 15 s while anything waits. */

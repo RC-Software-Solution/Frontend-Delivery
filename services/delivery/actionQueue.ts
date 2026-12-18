@@ -35,6 +35,7 @@ let counter = 0;
 let running: Promise<FlushResult> | null = null;
 const listeners = new Set<(items: QueueItem[]) => void>();
 const authListeners = new Set<() => void>();
+const sentListeners = new Set<(item: QueueItem) => void>();
 
 const keyFor = (user: string) => `${PREFIX}:${user}`;
 
@@ -88,6 +89,12 @@ export function subscribe(listener: (items: QueueItem[]) => void): () => void {
 export function onAuthRequired(listener: () => void): () => void {
   authListeners.add(listener);
   return () => { authListeners.delete(listener); };
+}
+
+/** Called for each item the server accepted, so a screen can keep showing it until its next load. */
+export function onSent(listener: (item: QueueItem) => void): () => void {
+  sentListeners.add(listener);
+  return () => { sentListeners.delete(listener); };
 }
 
 export const waitingCount = (list: Pick<QueueItem, 'state'>[]) => list.filter((i) => i.state === 'waiting').length;
@@ -158,10 +165,12 @@ export function flush(send: (item: QueueItem) => Promise<unknown>, now: number =
       try {
         await send(item);
         result.sent++;
+        for (const l of sentListeners) l(item);
         await save((await load()).filter((i) => i.id !== item.id), user);
       } catch (e: any) {
         if (alreadyApplied(item, e)) {
           result.sent++;
+          for (const l of sentListeners) l(item);
           await save((await load()).filter((i) => i.id !== item.id), user);
         } else if (e?.status === 401) {
           result.stopped = true;
@@ -190,4 +199,5 @@ export function _resetQueueForTests(user: string | null = 'test-user'): void {
   running = null;
   listeners.clear();
   authListeners.clear();
+  sentListeners.clear();
 }

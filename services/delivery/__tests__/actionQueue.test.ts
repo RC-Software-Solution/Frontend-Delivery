@@ -157,3 +157,16 @@ it('nothing can be queued without a signed-in driver', async () => {
   await expect(enqueue('A', [{ kind: 'paid' }])).rejects.toThrow('No signed-in driver');
   expect(await getQueue()).toEqual([]);
 });
+
+it('tells listeners about each item the server accepted, including a 409 already-done', async () => {
+  const { onSent } = require('../actionQueue');
+  const seen: string[] = [];
+  onSent((i: QueueItem) => seen.push(`${i.orderId}:${i.action.kind}`));
+  await enqueue('A', [{ kind: 'delivered' }], { now: 1 });
+  await enqueue('B', [{ kind: 'delivered' }], { now: 2 });
+  await flush(jest.fn(async (i: QueueItem) => {
+    if (i.orderId === 'B') throw { status: 409, message: 'x', details: { from: 'completed' } };
+    return {};
+  }), 10);
+  expect(seen).toEqual(['A:delivered', 'B:delivered']);
+});

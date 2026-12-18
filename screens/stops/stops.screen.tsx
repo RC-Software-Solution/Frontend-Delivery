@@ -17,7 +17,7 @@ import { SearchField } from '@/components/ui/SearchField';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { SuccessCheck } from '@/components/ui/SuccessCheck';
-import { useActionQueue } from '@/hooks/useActionQueue';
+import { useActionQueue, useSentSinceLoad } from '@/hooks/useActionQueue';
 import { DeliveryOrder, DriverSummary, ErrorUtils, MealTime, deliveryService, menuApi } from '@/services';
 import { dismiss, undo, waitingCount } from '@/services/delivery/actionQueue';
 import { UNDO_MS } from '@/services/delivery/failReasons';
@@ -43,6 +43,7 @@ export default function StopsScreen() {
   const date = params.date;
 
   const queue = useActionQueue();
+  const { sent, loaded } = useSentSinceLoad();
   const waiting = waitingCount(queue);
 
   const [orders, setOrders] = useState<DeliveryOrder[] | null>(null);
@@ -59,6 +60,7 @@ export default function StopsScreen() {
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
+    const startedAt = Date.now();
     try {
       const scope = { area_id: areaId, meal_time: mealTime };
       const [list, sum, sessions] = await Promise.all([
@@ -68,6 +70,7 @@ export default function StopsScreen() {
       ]);
       if (seq !== loadSeq.current) return; // a newer load won
       setOrders(list);
+      loaded(startedAt);
       setSummary(sum);
       const session = sessions?.find((s) => s.id === sessionId);
       if (session) setSessionState(session.state);
@@ -76,7 +79,7 @@ export default function StopsScreen() {
       if (seq !== loadSeq.current) return;
       setError(e);
     }
-  }, [areaId, mealTime, date, sessionId]);
+  }, [areaId, mealTime, date, sessionId, loaded]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -92,7 +95,7 @@ export default function StopsScreen() {
     setRefreshing(false);
   }, [load]);
 
-  const shown = useMemo(() => overlayQueue(orders ?? [], queue), [orders, queue]);
+  const shown = useMemo(() => overlayQueue(orders ?? [], queue, sent), [orders, queue, sent]);
   const dupes = useMemo(() => duplicateNameKeys(orders ?? []), [orders]);
   const sections = useMemo(() => {
     const visible = shown.filter((o) => {

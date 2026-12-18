@@ -96,3 +96,10 @@ it('waiting actions show as already done and are marked; refused ones carry the 
   expect(untouched.queue).toBeUndefined();
   expect(untouched.queueIds).toEqual([]);
 });
+
+it('items the server accepted since the last load stay applied, without a queue mark', () => {
+  const [shown] = overlayQueue([order({})], [], [item({ action: { kind: 'delivered' } }), item({ id: 'q2', action: { kind: 'paid' } })]);
+  expect(shown.status).toBe('delivered');
+  expect(shown.payment_status).toBe('paid');
+  expect(shown.queue).toBeUndefined();
+});
