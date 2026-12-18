@@ -11,10 +11,10 @@ jest.mock('@/services', () => ({ authService: { isAuthenticated: jest.fn() } }))
 import { authService } from '@/services';
 const isAuthenticated = authService.isAuthenticated as jest.Mock;
 
-it('a signed-in driver goes straight to area selection', async () => {
+it('a signed-in driver goes straight to the areas', async () => {
   isAuthenticated.mockResolvedValue(true);
   await render(<Index />);
-  expect(await screen.findByText('redirect:/(routes)/area-selection')).toBeTruthy();
+  expect(await screen.findByText('redirect:/(tabs)')).toBeTruthy();
 });
 
 it('anyone else goes to login, also when the check throws', async () => {

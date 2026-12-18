@@ -1,166 +1,185 @@
-import CancelModal from '@/components/popupmodel/popupModel';
-import { DeliveryOrder, ErrorUtils, deliveryService } from '@/services';
-import { STATUS_LABEL, colomboToday, formatRs, groupByDate, matchesSearch } from '@/services/delivery/orderView';
-import { DeliverySelection, loadSelection } from '@/services/delivery/selection';
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useRef, useState } from 'react';
-import { Alert, SafeAreaView, SectionList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert, RefreshControl, SectionList, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ConfirmBody } from '@/components/handover/ConfirmSheet';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppText } from '@/components/ui/AppText';
+import { Chip } from '@/components/ui/Chip';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { SearchField } from '@/components/ui/SearchField';
+import { Sheet } from '@/components/ui/Sheet';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { useActionQueue, useSentSinceLoad } from '@/hooks/useActionQueue';
+import { DeliveryOrder, ErrorUtils } from '@/services';
+import { dismiss } from '@/services/delivery/actionQueue';
+import { queueAction } from '@/services/delivery/handover';
+import { colomboToday, formatAmount, groupByDate } from '@/services/delivery/orderView';
+import { ShownOrder, chipFor, matchesStop, overlayQueue, shortRef } from '@/services/delivery/stopView';
+import { loadUnpaid } from '@/services/delivery/unpaid';
+import { useT } from '@/services/settings/SettingsContext';
+import { color, radius, shadow, space, status } from '@/theme';
 
-const capitalize = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'N/A');
+const isOffline = (e: any) => e?.status === 0 && e?.code === 'NETWORK_ERROR';
 
-const PendingPaymentsScreen = () => {
-  const [selection, setSelection] = useState<DeliverySelection | null>(null);
-  const [orders, setOrders] = useState<DeliveryOrder[]>([]);
-  const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [paying, setPaying] = useState<DeliveryOrder | null>(null);
-
+/** Every unpaid order in every area the driver holds today, by day (spec §6.4). */
+export default function PendingPaymentsScreen() {
+  const t = useT();
+  const queue = useActionQueue();
+  const { sent, loaded } = useSentSinceLoad();
+  const [orders, setOrders] = useState<DeliveryOrder[] | null>(null);
+  const [areaNames, setAreaNames] = useState<Map<number, string>>(new Map());
+  const [error, setError] = useState<unknown>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState('');
+  const [confirmFor, setConfirmFor] = useState<ShownOrder | null>(null);
   const loadSeq = useRef(0);
 
-  // Only the latest reload may write state: a slow earlier one must not overwrite newer data
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
-    setIsLoading(true);
-    setError(null);
+    const startedAt = Date.now();
     try {
-      const sel = await loadSelection();
-      if (seq !== loadSeq.current) return;
-      setSelection(sel);
-      if (!sel) {
-        setError('Choose a delivery area first');
-        return;
-      }
-      const list = await deliveryService.getUnpaidOrders(sel.areaId);
-      if (seq !== loadSeq.current) return;
-      setOrders(list);
+      const list = await loadUnpaid();
+      if (seq !== loadSeq.current) return; // a newer load won
+      setAreaNames(list.areaNames);
+      setOrders(list.orders);
+      loaded(startedAt);
+      setError(null);
     } catch (e) {
-      if (seq === loadSeq.current) setError(ErrorUtils.getErrorMessage(e));
-    } finally {
-      if (seq === loadSeq.current) setIsLoading(false);
+      if (seq !== loadSeq.current) return;
+      setError(e);
     }
-  }, []);
+  }, [loaded]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const markPaid = async (order: DeliveryOrder) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await deliveryService.setPayment(order.order_id, 'paid');
-    } catch (e) {
-      Alert.alert('Could not update', ErrorUtils.getErrorMessage(e));
-    } finally {
-      setBusy(false);
-      await load();
-    }
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]);
+
+  // A payment waiting to be sent already counts as paid on this phone; a refused one stays, with its message.
+  const shown = useMemo(
+    () => overlayQueue(orders ?? [], queue, sent).filter((o) => o.payment_status !== 'paid'),
+    [orders, queue, sent],
+  );
+  const visible = useMemo(() => shown.filter((o) => matchesStop(o, query)), [shown, query]);
+  const today = colomboToday();
+  const sections = useMemo(
+    () => groupByDate(visible, today).map((g) => ({
+      key: g.date ?? 'undated',
+      title: t('unpaid.group', {
+        label: g.date === null ? t('unpaid.undated') : g.date === today ? t('unpaid.today') : g.date,
+        count: g.orders.length,
+        amount: t('common.amount', { amount: formatAmount(g.amount) }),
+      }),
+      data: g.orders as ShownOrder[],
+    })),
+    [visible, today, t],
+  );
+  const outstanding = shown.reduce((n, o) => n + o.total_price, 0);
+
+  const markPaid = (o: ShownOrder) => {
+    setConfirmFor(null);
+    queueAction(o.order_id, { kind: 'paid' }).catch((e) => Alert.alert(t('error.update'), ErrorUtils.getErrorMessage(e)));
+  };
+  const amountOf = (o: DeliveryOrder) => t('common.amount', { amount: formatAmount(o.total_price) });
+
+  const renderItem = ({ item: o }: { item: ShownOrder }) => {
+    const chip = chipFor(o);
+    return (
+      <View testID={`unpaid-${o.order_id}`} style={{ backgroundColor: color.surface, borderRadius: radius.lg, padding: space.md, gap: space.sm, ...shadow.card }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <AppText variant="title" weight="bold">{o.customer_name}</AppText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+              <AppText variant="micro" weight="bold" style={{ backgroundColor: color.field, borderRadius: radius.sm, paddingHorizontal: space.sm, overflow: 'hidden', letterSpacing: 1 }}>
+                {shortRef(o.order_id)}
+              </AppText>
+              <Chip label={t(`status.${chip}`)} tone={chip} />
+            </View>
+            <AppText tone="muted">{areaNames.get(o.area_id) ?? String(o.area_id)}</AppText>
+            {o.meal_time ? <AppText variant="caption" tone="muted">{t(`meal.${o.meal_time}`)}</AppText> : null}
+          </View>
+          <AppText variant="title" weight="bold" style={{ fontVariant: ['tabular-nums'] }}>{amountOf(o)}</AppText>
+        </View>
+        {o.queue === 'refused' ? (
+          <View style={{ backgroundColor: status.failed.bg, borderRadius: radius.md, padding: space.sm, gap: space.sm }}>
+            <AppText variant="caption" weight="bold" style={{ color: status.failed.fg }}>{t('queue.cardRefused', { message: o.queueError ?? '' })}</AppText>
+            <AppButton title={t('common.dismiss')} variant="outline" onPress={() => { dismiss(o.queueIds); }} />
+          </View>
+        ) : (
+          <AppButton title={t('more.markPaid')} icon="cash-outline" onPress={() => setConfirmFor(o)} />
+        )}
+      </View>
+    );
   };
 
-  const shown = orders.filter((o) => matchesSearch(o, search));
-  const sections = groupByDate(shown, colomboToday()).map((g) => ({ ...g, key: g.label, data: g.orders }));
-  const outstanding = Math.round(orders.reduce((n, o) => n + o.total_price, 0) * 100) / 100;
-
-  const renderOrder = ({ item }: { item: DeliveryOrder }) => (
-    <View testID={`unpaid-${item.order_id}`} style={styles.orderCard}>
-      <View style={styles.orderHeader}>
-        <Text style={styles.orderText}>Order ID : {item.order_id}</Text>
-        <Text style={styles.badge}>{STATUS_LABEL[item.status]}</Text>
+  let empty: React.ReactNode;
+  if (!orders && !error) {
+    empty = (
+      <View style={{ gap: space.md }}>
+        <Skeleton height={140} />
+        <Skeleton height={140} />
       </View>
-      <Text style={styles.itemText}>Customer: {item.customer_name || 'N/A'}</Text>
-      <Text style={styles.itemText}>Phone: {item.customer_phone || 'N/A'}</Text>
-      <Text style={styles.itemText}>Address: {item.customer_address || 'N/A'}</Text>
-      <Text style={styles.itemText}>Meal: {capitalize(item.meal_time)}</Text>
-      <Text style={styles.priceText}>Price : {formatRs(item.total_price)}</Text>
-      <View style={styles.paymentRow}>
-        <TouchableOpacity accessibilityRole="button" disabled={busy || isLoading} style={styles.paidButton} onPress={() => setPaying(item)}>
-          <Text style={styles.paidText}>PAID</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
+    );
+  } else if (!orders && error) {
+    empty = (
+      <EmptyState
+        tone="error"
+        icon="cloud-offline-outline"
+        title={t('unpaid.loadError')}
+        message={t(isOffline(error) ? 'common.offline' : 'common.serverError')}
+        actionLabel={t('common.tryAgain')}
+        onAction={load}
+      />
+    );
+  } else {
+    empty = <EmptyState icon="checkmark-done-outline" title={t('unpaid.empty')} />;
+  }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        <Text style={styles.header}>RC FoodService</Text>
-        <Text style={styles.title}>Pending Payments{selection ? ` - ${selection.area}` : ''}</Text>
-
-        <View style={styles.searchBar}>
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search orders"
-            placeholderTextColor="#888"
-            value={search}
-            onChangeText={setSearch}
-          />
-        </View>
-
-        {error ? (
-          <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{error}</Text>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: color.bg }}>
+      <SectionList
+        sections={sections}
+        keyExtractor={(o) => o.order_id}
+        renderItem={renderItem}
+        renderSectionHeader={({ section }) => (
+          <View style={{ backgroundColor: color.bg, paddingVertical: space.sm }}>
+            <AppText weight="bold" accessibilityRole="header" style={{ fontVariant: ['tabular-nums'] }}>{section.title}</AppText>
           </View>
-        ) : null}
-
-        <SectionList
-          sections={sections}
-          keyExtractor={(item) => item.order_id}
-          renderItem={renderOrder}
-          renderSectionHeader={({ section }) => (
-            <Text style={styles.sectionHeader}>{section.label} · {section.orders.length} orders · {formatRs(section.amount)}</Text>
-          )}
-          ListEmptyComponent={!isLoading && !error ? <Text style={styles.emptyText}>No unpaid orders</Text> : undefined}
-          contentContainerStyle={{ paddingBottom: 180 }}
-          showsVerticalScrollIndicator={false}
-          refreshing={isLoading}
-          onRefresh={load}
-          stickySectionHeadersEnabled={false}
-        />
-      </View>
-
-      <View style={styles.summaryContainer}>
-        <Text style={styles.summaryLabel}>Outstanding: {orders.length} orders · {formatRs(outstanding)}</Text>
-      </View>
-
-      <CancelModal
-        visible={!!paying}
-        title="Mark as Paid?"
-        message={paying ? `Order ID: ${paying.order_id} · ${formatRs(paying.total_price)}` : ''}
-        confirmText="Paid"
-        cancelText="Back"
-        onClose={() => setPaying(null)}
-        onConfirm={() => {
-          const o = paying;
-          setPaying(null);
-          if (o) markPaid(o);
-        }}
+        )}
+        ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
+        ListHeaderComponent={
+          <View style={{ gap: space.md, paddingBottom: space.sm }}>
+            <AppText variant="h1" weight="bold" accessibilityRole="header">{t('unpaid.title')}</AppText>
+            <SearchField value={query} onChangeText={setQuery} placeholder={t('common.searchPlaceholder')} />
+          </View>
+        }
+        ListEmptyComponent={<View>{empty}</View>}
+        contentContainerStyle={{ padding: space.md, paddingBottom: space.xl }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.brandStrong} colors={[color.brandStrong]} />}
       />
+      {orders && shown.length > 0 ? (
+        <View style={{ backgroundColor: color.surface, paddingHorizontal: space.md, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: color.border }}>
+          <AppText weight="bold" style={{ fontVariant: ['tabular-nums'] }}>
+            {t('unpaid.outstanding', { count: shown.length, amount: t('common.amount', { amount: formatAmount(outstanding) }) })}
+          </AppText>
+        </View>
+      ) : null}
+      <Sheet visible={!!confirmFor} onClose={() => setConfirmFor(null)}>
+        {confirmFor ? (
+          <ConfirmBody
+            title={t('confirm.paidTitle')}
+            line={t('confirm.orderLine', { name: confirmFor.customer_name, ref: shortRef(confirmFor.order_id), amount: amountOf(confirmFor) })}
+            confirmLabel={t('more.markPaid')}
+            onConfirm={() => markPaid(confirmFor)}
+            onBack={() => setConfirmFor(null)}
+          />
+        ) : null}
+      </Sheet>
     </SafeAreaView>
   );
-};
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#fff' },
-  container: { flex: 1, paddingHorizontal: 16, paddingTop: 20 },
-  header: { fontSize: 30, fontWeight: 'bold', marginBottom: 24, color: '#000' },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#69bf70', marginBottom: 25 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f0f0f0', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, marginBottom: 16 },
-  searchInput: { marginLeft: 10, fontSize: 16, flex: 1, color: '#000' },
-  sectionHeader: { fontSize: 14, fontWeight: '700', color: '#555', marginTop: 8, marginBottom: 10 },
-  orderCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 20, marginHorizontal: 4, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 6, elevation: 4 },
-  orderHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  orderText: { fontSize: 16, fontWeight: 'bold', color: '#000' },
-  badge: { fontSize: 12, fontWeight: '700', color: '#69bf70' },
-  itemText: { fontSize: 14, color: '#000', marginVertical: 1 },
-  priceText: { fontSize: 14, fontWeight: 'bold', color: 'green', marginTop: 8 },
-  paymentRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 10 },
-  paidButton: { backgroundColor: '#000', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8, marginLeft: 10 },
-  paidText: { color: '#fff', fontWeight: '600' },
-  errorContainer: { backgroundColor: '#ffe6e6', padding: 12, borderRadius: 8, marginBottom: 12 },
-  errorText: { color: '#d63031' },
-  emptyText: { fontSize: 16, color: '#666', textAlign: 'center', paddingVertical: 50 },
-  summaryContainer: { position: 'absolute', bottom: 110, left: 14, right: 24, backgroundColor: '#fff', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#ddd', shadowColor: '#000', shadowOffset: { width: 0, height: -1 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 5 },
-  summaryLabel: { fontSize: 15, fontWeight: '600', color: '#000' },
-});
-
-export default PendingPaymentsScreen;
+}

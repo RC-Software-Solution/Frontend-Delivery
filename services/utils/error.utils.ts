@@ -10,6 +10,9 @@ export class ErrorUtils {
    * Create a standardized API error object
    */
   static createApiError(error: any): ApiError {
+    // Already an ApiError (the response interceptor makes one, then get/put/services wrap it again):
+    // keep it, or the HTTP status and the server body are lost.
+    if (ErrorUtils.isApiError(error)) return error;
     if (error.response) {
       // Server responded with error status
       return {
@@ -35,6 +38,11 @@ export class ErrorUtils {
         details: error,
       };
     }
+  }
+
+  static isApiError(error: any): error is ApiError {
+    return !!error && typeof error === 'object' && !(error instanceof Error) && !error.response && !error.request
+      && typeof error.status === 'number' && typeof error.message === 'string';
   }
 
   /**
