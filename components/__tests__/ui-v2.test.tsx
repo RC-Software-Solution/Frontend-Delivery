@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -43,4 +43,28 @@ it('SlideToConfirm can be activated without sliding, once', async () => {
   const track = screen.getByLabelText('Slide: delivered, paid');
   await fireEvent(track, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
   expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
+// v2 V8
+
+it('Chip keeps its status pair and gains a dot in the same colour', async () => {
+  const { Chip } = require('../ui/Chip');
+  const { status } = require('@/theme');
+  await render(<Chip label="Waiting" tone="waiting" />);
+  expect(StyleSheet.flatten(screen.getByText('Waiting').props.style).color).toBe(status.waiting.fg);
+  expect(StyleSheet.flatten(screen.getByTestId('chip-dot').props.style).backgroundColor).toBe(status.waiting.fg);
+});
+
+it('Skeleton renders without any provider', async () => {
+  const { Skeleton } = require('../ui/Skeleton');
+  await render(<Skeleton height={40} />);
+  expect(screen.getByTestId('skeleton')).toBeTruthy();
+});
+
+it('SuccessCheck reports done', async () => {
+  const { SuccessCheck } = require('../ui/SuccessCheck');
+  const onDone = jest.fn();
+  await render(<SuccessCheck onDone={onDone} />);
+  expect(screen.getByTestId('success-check')).toBeTruthy();
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
 });

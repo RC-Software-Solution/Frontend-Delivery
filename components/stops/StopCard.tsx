@@ -1,5 +1,6 @@
 import React from 'react';
 import { Linking, Pressable, View } from 'react-native';
+import Animated, { FadeOutLeft, useReducedMotion } from 'react-native-reanimated';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
@@ -38,6 +39,7 @@ function StopCardView({
   order: o, expanded, onToggle, showPhoneDigits, hostel, handover, onDelivered, onDeliveredPaid, onDeliveredNotPaid, onFailed, onMore, onDismiss,
 }: StopCardProps) {
   const t = useT();
+  const reduce = useReducedMotion();
   const chip = chipFor(o);
   const ref = shortRef(o.order_id);
   const digits = showPhoneDigits ? phoneEnding(o.customer_phone) : null;
@@ -51,8 +53,10 @@ function StopCardView({
   const payChip = o.payment_status === 'paid' ? 'paid' : o.payment_status === 'unpaid' ? 'unpaid' : null;
 
   return (
-    <View
+    // A handed-over card slides out of "To deliver" (opacity and transform only, v2 D5)
+    <Animated.View
       testID={`stop-${o.order_id}`}
+      exiting={reduce ? undefined : FadeOutLeft.duration(250)}
       style={{ backgroundColor: color.surface, borderRadius: radius.lg, overflow: 'hidden', flexDirection: 'row', ...shadow.card }}
     >
       <View style={{ width: 6, backgroundColor: status[chip].fg }} />
@@ -119,7 +123,7 @@ function StopCardView({
           </View>
         ) : null}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

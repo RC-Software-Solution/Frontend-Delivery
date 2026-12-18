@@ -31,3 +31,12 @@ it('pressing another tab navigates to it', async () => {
   await fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
   expect(navigateToTab).toHaveBeenCalledWith('s');
 });
+
+it('the Unpaid tab shows its count as a badge when above 0 (v2 D6)', async () => {
+  await render(<TabBar {...props(0)} badges={{ 'pendingPayments/index': 2 }} />);
+  expect(screen.getByRole('tab', { name: 'Unpaid, 2' })).toBeTruthy();
+  expect(screen.getByTestId('badge-pendingPayments/index')).toBeTruthy();
+  await render(<TabBar {...props(0)} badges={{ 'pendingPayments/index': 0 }} />);
+  expect(screen.queryByTestId('badge-pendingPayments/index')).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Unpaid' })).toBeTruthy();
+});

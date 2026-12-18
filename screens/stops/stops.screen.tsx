@@ -16,6 +16,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { SuccessCheck } from '@/components/ui/SuccessCheck';
 import { useActionQueue } from '@/hooks/useActionQueue';
 import { DeliveryOrder, DriverSummary, ErrorUtils, MealTime, deliveryService, menuApi } from '@/services';
 import { dismiss, undo, waitingCount } from '@/services/delivery/actionQueue';
@@ -116,7 +117,9 @@ export default function StopsScreen() {
   const [moreFor, setMoreFor] = useState<ShownOrder | null>(null);
 
   const report = (e: unknown) => Alert.alert(t('error.update'), ErrorUtils.getErrorMessage(e));
-  const done = () => setExpandedId(null);
+  const [celebrate, setCelebrate] = useState(false);
+  const done = () => { setExpandedId(null); setCelebrate(true); };
+  const celebrated = useCallback(() => setCelebrate(false), []);
 
   const handlers = useMemo(() => ({
     onDelivered: (o: ShownOrder) => setPaymentFor(o),
@@ -289,13 +292,18 @@ export default function StopsScreen() {
           </View>
         )}
         ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
-        stickySectionHeadersEnabled={false}
+        stickySectionHeadersEnabled
         ListHeaderComponent={header}
         ListEmptyComponent={<View>{empty}</View>}
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: bar.count > 0 ? space.xl * 4 : space.xl }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.brandStrong} colors={[color.brandStrong]} />}
       />
+      {celebrate ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <SuccessCheck onDone={celebrated} />
+        </View>
+      ) : null}
       {bar.count > 0 ? (
         <View style={{ position: 'absolute', left: space.md, right: space.md, bottom: space.lg }}>
           <UndoBar count={bar.count} secondsLeft={bar.secondsLeft} lastLine={lastLine} onUndo={() => { undo(bar.lastIds); }} />

@@ -11,11 +11,12 @@ import { SearchField } from '@/components/ui/SearchField';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useActionQueue } from '@/hooks/useActionQueue';
-import { DeliveryOrder, ErrorUtils, deliveryService, locationService, menuApi } from '@/services';
+import { DeliveryOrder, ErrorUtils } from '@/services';
 import { dismiss } from '@/services/delivery/actionQueue';
 import { queueAction } from '@/services/delivery/handover';
 import { colomboToday, formatAmount, groupByDate } from '@/services/delivery/orderView';
 import { ShownOrder, chipFor, matchesStop, overlayQueue, shortRef } from '@/services/delivery/stopView';
+import { loadUnpaid } from '@/services/delivery/unpaid';
 import { useT } from '@/services/settings/SettingsContext';
 import { color, radius, shadow, space, status } from '@/theme';
 
@@ -36,12 +37,10 @@ export default function PendingPaymentsScreen() {
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
     try {
-      const [sessions, areas] = await Promise.all([menuApi.getMyDeliverySessions(), locationService.getAreas()]);
-      const areaIds = [...new Set(sessions.flatMap((s) => s.mine))];
-      const lists = await Promise.all(areaIds.map((id) => deliveryService.getUnpaidOrders(id)));
+      const list = await loadUnpaid();
       if (seq !== loadSeq.current) return; // a newer load won
-      setAreaNames(new Map(areas.map((a) => [Number(a.area_id), a.area_name])));
-      setOrders(lists.flat());
+      setAreaNames(list.areaNames);
+      setOrders(list.orders);
       setError(null);
     } catch (e) {
       if (seq !== loadSeq.current) return;
