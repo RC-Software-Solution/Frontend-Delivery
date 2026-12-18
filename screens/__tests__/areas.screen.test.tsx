@@ -72,7 +72,7 @@ it('no areas in this meal offers Manage areas', async () => {
   overview.mockResolvedValue({ sessions: [lunch], session: { ...lunch, mine: [] }, rows: [] });
   await render(<AreasScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: 'Manage areas' }));
-  expect(router.push).toHaveBeenCalledWith('/(routes)/manage-areas');
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/(routes)/manage-areas', params: { sessionId: '2' } });
 });
 
 it('offline first load shows the error with Try again, which reloads', async () => {

@@ -3,7 +3,8 @@ import React from 'react';
 import { Alert } from 'react-native';
 import ManageAreasScreen from '../manageAreas/manageAreas.screen';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({ router: { back: jest.fn() }, useLocalSearchParams: () => mockParams }));
 jest.mock('@/services', () => ({
   ErrorUtils: { getErrorMessage: (e: any) => e?.message ?? 'error' },
   locationService: { getAreas: jest.fn(async () => [{ area_id: 3, area_name: 'Hostel A' }, { area_id: 4, area_name: 'Kandy Rd' }, { area_id: 5, area_name: 'Lake Rd' }]) },
@@ -17,6 +18,7 @@ const setAreas = menuApi.setMyDeliveryAreas as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = {};
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
 
@@ -50,4 +52,15 @@ it('a refused take shows the server message', async () => {
   await render(<ManageAreasScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: 'Take Kandy Rd' }));
   await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Could not take this area', 'Area already covered'));
+});
+
+it('opens on the meal chosen on Areas', async () => {
+  mockParams = { sessionId: '7' }; // not the default (the latest closed meal is dinner, 8)
+  (menuApi.getMyDeliverySessions as jest.Mock).mockResolvedValueOnce([
+    { id: 7, date: '2026-10-29', meal_time: 'lunch', state: 'closed', mine: [3], taken: [], start_time: '', end_time: '', notes: null },
+    { id: 8, date: '2026-10-29', meal_time: 'dinner', state: 'closed', mine: [4], taken: [], start_time: '', end_time: '', notes: null },
+  ]);
+  await render(<ManageAreasScreen />);
+  expect((await screen.findByRole('button', { name: 'Lunch' })).props.accessibilityState).toMatchObject({ selected: true });
+  expect(screen.getByRole('button', { name: 'Take Kandy Rd' })).toBeTruthy(); // area 4 is free in lunch
 });

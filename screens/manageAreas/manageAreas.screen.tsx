@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,7 +19,8 @@ export default function ManageAreasScreen() {
   const t = useT();
   const [sessions, setSessions] = useState<DeliverySession[] | null>(null);
   const [areas, setAreas] = useState<Area[]>([]);
-  const [chosenId, setChosenId] = useState<number | null>(null);
+  const params = useLocalSearchParams<{ sessionId?: string }>();
+  const [chosenId, setChosenId] = useState<number | null>(params.sessionId ? Number(params.sessionId) : null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const loadSeq = useRef(0);

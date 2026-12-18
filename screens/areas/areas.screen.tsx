@@ -77,7 +77,8 @@ export default function AreasScreen() {
       params: { areaId: String(r.areaId), area: r.name, sessionId: String(session.id), mealTime: session.meal_time, date: session.date },
     });
   };
-  const manage = () => router.push('/(routes)/manage-areas');
+  // Manage areas opens on the meal the driver is looking at
+  const manage = () => router.push(session ? { pathname: '/(routes)/manage-areas', params: { sessionId: String(session.id) } } : '/(routes)/manage-areas');
 
   const header = (
     <View style={{ gap: space.md, paddingBottom: space.md }}>
