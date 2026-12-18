@@ -62,3 +62,16 @@ test('rider sizes from the spec', () => {
   expect(touch.primary).toBeGreaterThanOrEqual(64);
   expect(touch.gap).toBeGreaterThanOrEqual(16);
 });
+
+test('hero text pairs reach 7:1', () => {
+  expect(contrast(color.onHero, color.hero)).toBeGreaterThanOrEqual(AAA);
+  expect(contrast(color.onHeroSoft, color.hero)).toBeGreaterThanOrEqual(AAA);
+});
+
+test('hero progress fill is visible on the hero (non-text 3:1)', () => {
+  expect(contrast(color.heroFill, color.hero)).toBeGreaterThanOrEqual(3);
+});
+
+test('soft tinted buttons: brandStrong on tint reaches 7:1', () => {
+  expect(contrast(color.brandStrong, color.tint)).toBeGreaterThanOrEqual(AAA);
+});

@@ -16,6 +16,13 @@ export const color = {
   onDanger: '#FFFFFF',
   attention: '#E0A100', // amber FILL ONLY (icons, bars): needs a human
   scrim: 'rgba(10,10,15,0.55)', // sheet backdrop, not a text colour
+  // v2 (D1, D2)
+  hero: '#1B5E20', // Areas hero card fill (= brandStrong)
+  onHero: '#FFFFFF', // 7.87:1 on hero
+  onHeroSoft: '#F1FAF2', // secondary text on hero, 7.38:1
+  heroTrack: 'rgba(255,255,255,0.25)', // progress track on hero (decorative)
+  heroFill: '#69bf70', // progress fill on hero, 3.48:1 (non-text)
+  tint: '#EEF7EF', // soft secondary buttons (= brandSoft)
 } as const;
 
 // Chips: driver-facing statuses and payment states. Every pair ≥ 7:1.
