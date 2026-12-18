@@ -45,6 +45,9 @@ const si: Record<keyof typeof en, string> = {
   'queue.waiting': 'යැවීමට බලාපොරොත්තුවෙන් යාවත්කාලීන {count}',
   'queue.cardWaiting': 'යැවීමට බලාපොරොත්තුවෙන්',
   'queue.cardRefused': 'යැවුණේ නැත: {message}',
+  'queue.signInTitle': 'නැවත පිවිසෙන්න',
+  'queue.signInMessage': 'ඔබේ යාවත්කාලීන මෙම දුරකථනයේ ඇත. ඒවා යැවීමට නැවත පිවිසෙන්න.',
+  'queue.signIn': 'පිවිසෙන්න',
 
   'stops.toDeliver': 'බෙදාහැරීමට',
   'stops.delivered': 'බෙදාහැරූ',

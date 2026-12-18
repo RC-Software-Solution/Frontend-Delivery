@@ -43,6 +43,9 @@ const en = {
   'queue.waiting': '{count} updates waiting to send',
   'queue.cardWaiting': 'Waiting to send',
   'queue.cardRefused': 'Not sent: {message}',
+  'queue.signInTitle': 'Sign in again',
+  'queue.signInMessage': 'Your updates are kept on this phone. Sign in again to send them.',
+  'queue.signIn': 'Sign in',
 
   'stops.toDeliver': 'To deliver',
   'stops.delivered': 'Delivered',
