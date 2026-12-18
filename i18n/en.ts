@@ -129,6 +129,8 @@ const en = {
   'login.submit': 'Sign in',
   'login.showPassword': 'Show password',
   'login.hidePassword': 'Hide password',
+  'login.show': 'Show',
+  'login.hide': 'Hide',
   'login.emailRequired': 'Email is required',
   'login.passwordRequired': 'Password is required',
   'login.invalid': 'Invalid email or password. Please try again',

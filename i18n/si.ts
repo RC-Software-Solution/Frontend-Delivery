@@ -131,6 +131,8 @@ const si: Record<keyof typeof en, string> = {
   'login.submit': 'පිවිසෙන්න',
   'login.showPassword': 'මුරපදය පෙන්වන්න',
   'login.hidePassword': 'මුරපදය සඟවන්න',
+  'login.show': 'පෙන්වන්න',
+  'login.hide': 'සඟවන්න',
   'login.emailRequired': 'ඊමේල් අවශ්‍යයි',
   'login.passwordRequired': 'මුරපදය අවශ්‍යයි',
   'login.invalid': 'වැරදි ඊමේල් හෝ මුරපදය. නැවත උත්සාහ කරන්න',
