@@ -151,6 +151,15 @@ const si: Record<keyof typeof en, string> = {
   'manage.releaseError': 'මෙම ප්‍රදේශය නිදහස් කළ නොහැකි විය',
 
   'error.update': 'යාවත්කාලීන කළ නොහැකි විය',
+
+  'version.requiredTitle': 'යෙදුම යාවත්කාලීන කරන්න',
+  'version.requiredMessage': 'යෙදුමේ මෙම අනුවාදයට තවදුරටත් සහාය නොදක්වයි. බෙදාහැරීම දිගටම කරගෙන යාමට එය යාවත්කාලීන කරන්න.',
+  'version.update': 'යාවත්කාලීන කරන්න',
+  'version.fromStore': 'App Store හෝ Google Play වෙතින් RC Delivery යාවත්කාලීන කරන්න.',
+  'version.queueWaiting': 'ඇණවුම් යාවත්කාලීන {count} ක් තවම යැවීමට ඇත. ඒවා මෙම දුරකථනයේ රැඳෙන අතර ඔබ යාවත්කාලීන කළ පසු යවනු ලැබේ.',
+  'version.availableTitle': 'නව අනුවාදයක් තිබේ',
+  'version.availableMessage': 'ඔබට අවස්ථාවක් ලැබුණු විට යාවත්කාලීන කරන්න.',
+  'version.later': 'පසුව',
 };
 
 export default si;

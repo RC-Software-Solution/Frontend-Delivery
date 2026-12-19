@@ -149,6 +149,15 @@ const en = {
   'manage.releaseError': 'Could not release this area',
 
   'error.update': 'Could not update',
+
+  'version.requiredTitle': 'Update the app',
+  'version.requiredMessage': 'This version of the app is no longer supported. Update it to keep delivering.',
+  'version.update': 'Update',
+  'version.fromStore': 'Update RC Delivery from the App Store or Google Play.',
+  'version.queueWaiting': '{count} order updates are still waiting to send. They stay on this phone and are sent after you update.',
+  'version.availableTitle': 'A new version is available',
+  'version.availableMessage': 'Update when you have a moment.',
+  'version.later': 'Later',
 } as const;
 
 export default en;
