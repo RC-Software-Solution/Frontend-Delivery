@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import React from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { VersionGate } from '@/components/VersionGate';
 import { QueueRunner } from '@/hooks/useActionQueue';
 import { OtaUpdater } from '@/hooks/useOtaUpdates';
 import { SettingsProvider } from '@/services/settings/SettingsContext';
@@ -19,6 +20,8 @@ export default function RootLayout() {
           <Stack.Screen name="(routes)/manage-areas/index" />
           <Stack.Screen name="(tabs)" />
         </Stack>
+        {/* After the navigator so it draws on top; it blocks new work, never the queue (M7) */}
+        <VersionGate />
       </SettingsProvider>
     </GestureHandlerRootView>
   );

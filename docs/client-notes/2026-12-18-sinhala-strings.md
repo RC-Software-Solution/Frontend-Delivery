@@ -3,6 +3,7 @@
 **Date:** 18 December 2026
 **For:** the client, and the native Sinhala speaker they choose
 **Status:** draft wording, written by us. Please correct it before release.
+**Added 19 December 2026:** the `version.*` rows at the end (the update screens). They are drafts too.
 
 Every text the driver app shows, in English and in the draft Sinhala. Words in curly brackets, such as `{name}` or `{count}`, are filled in by the app (a name, a number, an amount). Please keep them exactly as they are, but move them wherever the Sinhala sentence needs them.
 
@@ -144,3 +145,11 @@ Send corrections as a list of the key (first column) and the new Sinhala text. W
 | `manage.takeError` | Could not take this area | මෙම ප්‍රදේශය ගත නොහැකි විය |
 | `manage.releaseError` | Could not release this area | මෙම ප්‍රදේශය නිදහස් කළ නොහැකි විය |
 | `error.update` | Could not update | යාවත්කාලීන කළ නොහැකි විය |
+| `version.requiredTitle` | Update the app | යෙදුම යාවත්කාලීන කරන්න |
+| `version.requiredMessage` | This version of the app is no longer supported. Update it to keep delivering. | යෙදුමේ මෙම අනුවාදයට තවදුරටත් සහාය නොදක්වයි. බෙදාහැරීම දිගටම කරගෙන යාමට එය යාවත්කාලීන කරන්න. |
+| `version.update` | Update | යාවත්කාලීන කරන්න |
+| `version.fromStore` | Update RC Delivery from the App Store or Google Play. | App Store හෝ Google Play වෙතින් RC Delivery යාවත්කාලීන කරන්න. |
+| `version.queueWaiting` | {count} order updates are still waiting to send. They stay on this phone and are sent after you update. | ඇණවුම් යාවත්කාලීන {count} ක් තවම යැවීමට ඇත. ඒවා මෙම දුරකථනයේ රැඳෙන අතර ඔබ යාවත්කාලීන කළ පසු යවනු ලැබේ. |
+| `version.availableTitle` | A new version is available | නව අනුවාදයක් තිබේ |
+| `version.availableMessage` | Update when you have a moment. | ඔබට අවස්ථාවක් ලැබුණු විට යාවත්කාලීන කරන්න. |
+| `version.later` | Later | පසුව |
