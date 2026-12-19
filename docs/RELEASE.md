@@ -37,19 +37,20 @@ If a change can't keep that, ship it as a store build with a new `version`, not 
 
 ## Shipping an update over the air
 
-`eas update` bundles on your machine, so it does **not** get the `env` from `eas.json`. Pass the API URL yourself. A release bundle without it stops at start-up (expo-updates then falls back to the previous version, but drivers would not get the fix).
+Use the script, not a bare `eas update`:
 
 ```bash
-# Staging testers first
-EXPO_PUBLIC_API_URL=https://api-staging.rcdelivery.com/api eas update --channel preview --message "Fix: unpaid total rounding"
-npm run check-bundle -- dist https://api-staging.rcdelivery.com/api
-
-# Then drivers
-EXPO_PUBLIC_API_URL=https://api.rcdelivery.com/api eas update --channel production --message "Fix: unpaid total rounding"
-npm run check-bundle -- dist https://api.rcdelivery.com/api
+npm run ota-update -- preview "Fix: unpaid total rounding"      # staging testers first
+npm run ota-update -- production "Fix: unpaid total rounding"   # then drivers
 ```
 
-`check-bundle` confirms the URL was inlined and no dev host or secret slipped in. Run the checks (`npm test`, `npx tsc --noEmit`, `npm run lint`) before publishing.
+It does three things, in this order:
+
+1. Bundles iOS and Android into `dist-update/` with the profile's `EXPO_PUBLIC_API_URL` from `eas.json`. `eas update` does not read `eas.json`'s build `env`, and a release bundle without the URL stops at start-up: expo-updates would fall back to the previous version, but drivers would not get the fix.
+2. Runs `scripts/check-bundle.mjs` on it: the URL is inlined, and no dev host or secret slipped in. It stops here if not.
+3. Uploads exactly that bundle: `eas update --channel <profile> --environment <profile> --skip-bundler --input-dir dist-update`. `--environment` is required by eas-cli for Expo SDK 55 and later.
+
+Add `--dry-run` to do steps 1 and 2 only (no Expo account needed). Extra arguments go to `eas update`, for example `--rollout-percentage 10`. Run the checks (`npm test`, `npx tsc --noEmit`, `npm run lint`) before publishing.
 
 To try an update on a phone: install a `preview` build, publish to `preview`, then open the app, leave it, and open it again. Kill and reopen it to run the new code.
 
