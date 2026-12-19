@@ -46,9 +46,11 @@ npm run ota-update -- production "Fix: unpaid total rounding"   # then drivers
 
 It does three things, in this order:
 
-1. Bundles iOS and Android into `dist-update/` with the profile's `EXPO_PUBLIC_API_URL` from `eas.json`. `eas update` does not read `eas.json`'s build `env`, and a release bundle without the URL stops at start-up: expo-updates would fall back to the previous version, but drivers would not get the fix.
+1. Bundles iOS and Android into `dist-update/` with the profile's `env` from `eas.json` (`EXPO_PUBLIC_API_URL`, and the Sentry DSN and environment). `eas update` does not read `eas.json`'s build `env`, and a release bundle without the URL stops at start-up: expo-updates would fall back to the previous version, but drivers would not get the fix.
 2. Runs `scripts/check-bundle.mjs` on it: the URL is inlined, and no dev host or secret slipped in. It stops here if not.
 3. Uploads exactly that bundle: `eas update --channel <profile> --environment <profile> --skip-bundler --input-dir dist-update`. `--environment` is required by eas-cli for Expo SDK 55 and later.
+
+4. With `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` exported, uploads the update's source maps to Sentry (`sentry-expo-upload-sourcemaps`), so its crash reports show real files and lines. Without them it says so and skips this step.
 
 Add `--dry-run` to do steps 1 and 2 only (no Expo account needed). Extra arguments go to `eas update`, for example `--rollout-percentage 10`. Run the checks (`npm test`, `npx tsc --noEmit`, `npm run lint`) before publishing.
 
@@ -75,6 +77,21 @@ On launch and on return to the foreground (at most every 3 hours) the app calls 
 | `APP_UPDATE_URL_DELIVERY_IOS` / `_ANDROID` | The store page the Update button opens (`https://`, `itms-apps://` or `market://` only) |
 
 If the request fails or takes more than 5 seconds the app lets the driver work. The version compared is `version` from `app.json`, which over-the-air updates keep equal to the installed build's (see the runtime version above).
+
+## Error and crash reporting (go-live O1)
+
+`@sentry/react-native` with its Expo config plugin. **Off unless `EXPO_PUBLIC_SENTRY_DSN` is set** when the bundle is built (`services/monitoring/sentry.ts`); it is not set yet. `eas.json` sets `EXPO_PUBLIC_SENTRY_ENVIRONMENT` (`staging` for `preview`, `production`). The release and dist come from the installed build, so an over-the-air update reports under its store build's release; its source maps match by debug id (`metro.config.js`).
+
+- What is sent: the error, its stack, device model, OS and app version, and a random install id. No screenshots, view hierarchy, touch breadcrumbs, tracing or replay. Every event and breadcrumb is scrubbed of customers' names, phones, emails and addresses (`services/monitoring/sentryScrub.ts`); the user is at most an id.
+- The root error screen (`ErrorBoundary` in `app/_layout.tsx`) replaces a blank screen after a render error and reports it. Queued driver updates stay saved and send after **Try again**.
+- Source maps and native debug files upload during an EAS build only when `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` are set. Without them the upload is switched off, the build still succeeds, and crash stacks stay minified. A token without `SENTRY_ORG` stops the build with a clear error.
+
+To turn it on (the Sentry projects, alerts and a test error are in the Backend's `docs/deploy/SENTRY.md`):
+
+1. Create the `rc-delivery` project (React Native) and put its DSN in `eas.json` as `EXPO_PUBLIC_SENTRY_DSN` in both build profiles' `env`. A DSN is not a secret: it only allows sending events.
+2. For readable stacks, add `SENTRY_AUTH_TOKEN` (an organization token that can upload source maps, visibility "Secret") and `SENTRY_ORG` as EAS environment variables: `eas env:create`. Export the same two in your shell before `npm run ota-update`.
+3. Make a new store build (the DSN is read when the bundle is built; an over-the-air update also carries it).
+4. Declare crash data in the store privacy answers: Google Play Data safety, App info and performance (crash logs, diagnostics) and device or other IDs (the install id), not shared, not linked to the account; App Store, Diagnostics (Crash Data, Other Diagnostic Data), not linked to the user.
 
 ## One-time setup (needs the client's Expo account)
 

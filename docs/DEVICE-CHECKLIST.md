@@ -86,3 +86,7 @@ For the driver UI after the modernization (spec `docs/superpowers/specs/2026-10-
 - [ ] Font scale 1.3: Areas still shows four areas in English and three in Sinhala, with no clipped count.
 - [ ] Frame times on Areas and Stops: run `bash scripts/perf-frames.sh` three times on each.
 - [ ] Read the screen in sunlight on the handlebar.
+
+## Error reporting (go-live O1)
+- [ ] After a render error the app shows "Something went wrong. Please try again." with Try again, not a blank screen. Covered by jest.
+- [ ] With a Sentry DSN in the build, a deliberate error (Backend `docs/deploy/SENTRY.md`) shows up in the `rc-delivery` project with no customer name, phone or address in it.
