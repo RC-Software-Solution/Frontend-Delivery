@@ -125,6 +125,11 @@ const si: Record<keyof typeof en, string> = {
   'settings.account': '{name} ලෙස පිවිස ඇත',
   'settings.logout': 'ඉවත් වන්න',
   'settings.logoutBlocked': 'යාවත්කාලීන {count} ක් තවම යවා නැත. ඉවත් වීමට පෙර ඒවා යැවීමට අන්තර්ජාලයට සම්බන්ධ වන්න.',
+  'settings.legal': 'රහස්‍යතාව සහ කොන්දේසි',
+  'settings.legalNote': 'මෙම පිටු ඔබේ බ්‍රවුසරයේ, ඉංග්‍රීසියෙන් විවෘත වේ.',
+  'settings.privacy': 'රහස්‍යතා ප්‍රතිපත්තිය',
+  'settings.terms': 'සේවා කොන්දේසි',
+  'settings.deleteAccount': 'මගේ ගිණුම මකා දමන්න',
 
   'login.title': 'පිවිසෙන්න',
   'login.email': 'ඊමේල්',
