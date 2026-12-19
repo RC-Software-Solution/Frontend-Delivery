@@ -123,6 +123,11 @@ const en = {
   'settings.account': 'Signed in as {name}',
   'settings.logout': 'Log out',
   'settings.logoutBlocked': '{count} updates are not sent yet. Connect to the internet to send them before logging out.',
+  'settings.legal': 'Privacy and terms',
+  'settings.legalNote': 'These pages open in your browser, in English.',
+  'settings.privacy': 'Privacy policy',
+  'settings.terms': 'Terms of service',
+  'settings.deleteAccount': 'Delete my account',
 
   'login.title': 'Sign in',
   'login.email': 'Email',

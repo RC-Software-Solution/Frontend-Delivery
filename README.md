@@ -30,6 +30,7 @@ How to ship a fix over the air (`eas update`) versus a store build, the minimum-
 
 - `eas.json` has two profiles: `preview` (internal testers, staging API `https://api-staging.rcdelivery.com/api`, update channel `preview`) and `production` (store, `https://api.rcdelivery.com/api`, channel `production`).
 - Release builds use that single https base for every service; the API edge routes each path. They refuse to start without an https `EXPO_PUBLIC_API_URL`, and `app.config.ts` stops an EAS build that lacks one.
+- Settings links to the privacy policy, terms and account-deletion page at `/privacy`, `/terms` and `/delete-account` on the same host (the backend's Caddy edge serves them). Set `EXPO_PUBLIC_WEB_URL` only if those pages move to another website. A dev build on local services has no host for them, so the links are hidden.
 - Check a release bundle has no dev hosts or secrets in it:
 
   ```bash

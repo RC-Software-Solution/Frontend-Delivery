@@ -4,6 +4,7 @@
 **For:** the client, and the native Sinhala speaker they choose
 **Status:** draft wording, written by us. Please correct it before release.
 **Added 19 December 2026:** the `version.*` rows at the end (the update screens). They are drafts too.
+**Added 19 December 2026:** the five `settings.legal`, `settings.privacy`, `settings.terms`, `settings.deleteAccount` and `settings.legalNote` rows (links to the privacy policy, terms and account-deletion pages in Settings). Drafts too. The pages themselves are in English only for now.
 
 Every text the driver app shows, in English and in the draft Sinhala. Words in curly brackets, such as `{name}` or `{count}`, are filled in by the app (a name, a number, an amount). Please keep them exactly as they are, but move them wherever the Sinhala sentence needs them.
 
@@ -122,6 +123,11 @@ Send corrections as a list of the key (first column) and the new Sinhala text. W
 | `settings.account` | Signed in as {name} | {name} ලෙස පිවිස ඇත |
 | `settings.logout` | Log out | ඉවත් වන්න |
 | `settings.logoutBlocked` | {count} updates are not sent yet. Connect to the internet to send them before logging out. | යාවත්කාලීන {count} ක් තවම යවා නැත. ඉවත් වීමට පෙර ඒවා යැවීමට අන්තර්ජාලයට සම්බන්ධ වන්න. |
+| `settings.legal` | Privacy and terms | රහස්‍යතාව සහ කොන්දේසි |
+| `settings.legalNote` | These pages open in your browser, in English. | මෙම පිටු ඔබේ බ්‍රවුසරයේ, ඉංග්‍රීසියෙන් විවෘත වේ. |
+| `settings.privacy` | Privacy policy | රහස්‍යතා ප්‍රතිපත්තිය |
+| `settings.terms` | Terms of service | සේවා කොන්දේසි |
+| `settings.deleteAccount` | Delete my account | මගේ ගිණුම මකා දමන්න |
 | `login.title` | Sign in | පිවිසෙන්න |
 | `login.email` | Email | ඊමේල් |
 | `login.password` | Password | මුරපදය |

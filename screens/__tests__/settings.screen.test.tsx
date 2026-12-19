@@ -8,10 +8,12 @@ jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('@/services', () => ({
   authService: { getCurrentUser: jest.fn(async () => ({ full_name: 'Flow Delivery' })), logout: jest.fn(async () => undefined) },
 }));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({ type: 'opened' })) }));
 let mockQueue: any[] = [];
 jest.mock('@/hooks/useActionQueue', () => ({ useActionQueue: () => mockQueue }));
 import { router } from 'expo-router';
 import { authService } from '@/services';
+import * as WebBrowser from 'expo-web-browser';
 
 const renderIt = () => render(<SettingsProvider><SettingsScreen /></SettingsProvider>);
 
@@ -50,4 +52,31 @@ it('log out is blocked while updates wait to be sent; refused ones do not block'
   await fireEvent.press(await screen.findByRole('button', { name: 'Log out' }));
   expect(screen.getByText('2 updates are not sent yet. Connect to the internet to send them before logging out.')).toBeTruthy();
   expect(authService.logout).not.toHaveBeenCalled();
+});
+
+describe('privacy and terms links', () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  it('open the legal pages on the API host', async () => {
+    delete process.env.EXPO_PUBLIC_WEB_URL;
+    process.env.EXPO_PUBLIC_API_URL = 'https://api.example.com/api';
+    await renderIt();
+    await fireEvent.press(await screen.findByRole('link', { name: 'Privacy policy' }));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith('https://api.example.com/privacy');
+    await fireEvent.press(screen.getByRole('link', { name: 'Terms of service' }));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith('https://api.example.com/terms');
+    await fireEvent.press(screen.getByRole('link', { name: 'Delete my account' }));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith('https://api.example.com/delete-account');
+  });
+
+  it('are hidden in a dev build on local services', async () => {
+    delete process.env.EXPO_PUBLIC_WEB_URL;
+    delete process.env.EXPO_PUBLIC_API_URL;
+    await renderIt();
+    await screen.findByText('Signed in as Flow Delivery');
+    expect(screen.queryByText('Privacy and terms')).toBeNull();
+  });
 });

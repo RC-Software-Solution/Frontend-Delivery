@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
 import { useActionQueue } from '@/hooks/useActionQueue';
 import { authService } from '@/services';
+import { legalUrl, type LegalPage } from '@/services/config/legal.config';
 import { setQueueUser, waitingCount } from '@/services/delivery/actionQueue';
 import { UNDO_MS } from '@/services/delivery/failReasons';
 import { clearDeliveryStorage } from '@/services/delivery/selection';
@@ -34,6 +36,33 @@ function Option({ title, help, checked, onPress }: { title: string; help?: strin
   );
 }
 
+/** Opens a legal page in the in-app browser, or the system browser if that fails. */
+function openLegalPage(page: LegalPage) {
+  const url = legalUrl(page);
+  if (!url) return;
+  WebBrowser.openBrowserAsync(url).catch(() =>
+    Linking.openURL(url).catch((e) => console.warn('Could not open', url, e?.message ?? e)),
+  );
+}
+
+function LinkRow({ title, icon, onPress }: { title: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={title}
+      style={({ pressed }) => ({
+        flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch.min, paddingHorizontal: space.md,
+        borderRadius: radius.md, backgroundColor: pressed ? color.field : color.surface,
+      })}
+    >
+      <Ionicons name={icon} size={24} color={color.ink} />
+      <AppText weight="bold" style={{ flex: 1 }}>{title}</AppText>
+      <Ionicons name="open-outline" size={22} color={color.muted} />
+    </Pressable>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, padding: space.md, gap: space.sm, ...shadow.card }}>
@@ -43,7 +72,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** Language, handover style, the account and a log out that never loses waiting updates (spec §6.7, P7). */
+/** Language, handover style, privacy and terms links, the account and a log out that never loses waiting updates (spec §6.7, P7). */
 export default function SettingsScreen() {
   const t = useT();
   const { settings, update } = useSettings();
@@ -100,6 +129,14 @@ export default function SettingsScreen() {
             </View>
           ) : null}
         </Section>
+        {legalUrl('privacy') ? (
+          <Section title={t('settings.legal')}>
+            <LinkRow title={t('settings.privacy')} icon="shield-checkmark-outline" onPress={() => openLegalPage('privacy')} />
+            <LinkRow title={t('settings.terms')} icon="document-text-outline" onPress={() => openLegalPage('terms')} />
+            <LinkRow title={t('settings.deleteAccount')} icon="person-remove-outline" onPress={() => openLegalPage('delete-account')} />
+            <AppText variant="caption" tone="muted">{t('settings.legalNote')}</AppText>
+          </Section>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
