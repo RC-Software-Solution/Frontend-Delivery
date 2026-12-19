@@ -32,7 +32,8 @@ beforeEach(async () => {
   appStateListeners = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, l: any) => { appStateListeners.push(l); return { remove: jest.fn() } as any; });
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-});
+});afterEach(() => jest.restoreAllMocks());
+
 // Lets the launch check run and answer
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
@@ -90,12 +91,14 @@ it.each([
   expect(screen.queryByText('A new version is available')).toBeNull();
 });
 
-it('after no answer it asks again on the next return to the foreground', async () => {
+it('after no answer it asks again on a return to the foreground a minute later', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
   noAnswer();
   await render(<VersionGate />);
   await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
   await settle();
   answer('2.0.0', '2.0.0');
+  clock.mockReturnValue(1_061_000);
   await act(async () => { appStateListeners.forEach((l) => l('active')); });
   expect(await screen.findByText('Update the app')).toBeTruthy();
 });
