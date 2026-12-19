@@ -26,7 +26,9 @@ npm run lint
 
 ## Release builds (EAS)
 
-- `eas.json` has two profiles: `preview` (internal testers, staging API `https://api-staging.rcdelivery.com/api`) and `production` (store, `https://api.rcdelivery.com/api`).
+How to ship a fix over the air (`eas update`) versus a store build, the minimum-version check, and the one-time Expo account setup: [docs/RELEASE.md](docs/RELEASE.md).
+
+- `eas.json` has two profiles: `preview` (internal testers, staging API `https://api-staging.rcdelivery.com/api`, update channel `preview`) and `production` (store, `https://api.rcdelivery.com/api`, channel `production`).
 - Release builds use that single https base for every service; the API edge routes each path. They refuse to start without an https `EXPO_PUBLIC_API_URL`, and `app.config.ts` stops an EAS build that lacks one.
 - Check a release bundle has no dev hosts or secrets in it:
 
