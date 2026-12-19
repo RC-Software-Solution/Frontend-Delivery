@@ -22,3 +22,7 @@ require('react-native-gesture-handler/jestSetup');
 
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+
+// Sentry's SDK is native, and its ESM build doesn't load under Jest: a stand-in that records calls
+// (services/monitoring/__tests__/sentry.test.ts checks them).
+jest.mock('@sentry/react-native', () => ({ init: jest.fn(), captureException: jest.fn() }));
