@@ -52,7 +52,7 @@ beforeEach(() => {
 it('loads this area and meal, shows the counts and groups orders by address', async () => {
   await render(<StopsScreen />);
   expect(await screen.findByText('Hostel A · 3 orders')).toBeTruthy();
-  expect(screen.getByText('Hostel B · 1 orders')).toBeTruthy();
+  expect(screen.getByText('Hostel B · 1 order')).toBeTruthy();
   expect(screen.getByText('4 orders · 6 parcels')).toBeTruthy();
   expect(svc.getSessionOrders).toHaveBeenCalledWith({ area_id: 3, meal_time: 'lunch', target_date: '2026-10-29' });
   expect(screen.queryByTestId('stop-ORD-1-v000')).toBeNull(); // delivered is not in "To deliver"
@@ -128,7 +128,7 @@ it('a slow earlier reload cannot overwrite a newer one', async () => {
   svc.getSessionOrders.mockReturnValueOnce(new Promise((r) => { release = r; })).mockResolvedValueOnce([order('c', { customer_name: 'Nimal', customer_address: 'Hostel B' })]);
   await act(async () => { screen.getByTestId('stops-list').props.refreshControl.props.onRefresh(); });
   await act(async () => { screen.getByTestId('stops-list').props.refreshControl.props.onRefresh(); });
-  expect(await screen.findByText('Hostel B · 1 orders')).toBeTruthy();
+  expect(await screen.findByText('Hostel B · 1 order')).toBeTruthy();
   await act(async () => { release([order('a'), order('b')]); });
   expect(screen.queryByText('Hostel A · 2 orders')).toBeNull();
 });
