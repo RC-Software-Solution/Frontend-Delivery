@@ -35,7 +35,7 @@ beforeEach(async () => {
 it('every area I hold today, once each, grouped by day with totals', async () => {
   await render(<PendingPaymentsScreen />);
   expect(await screen.findByText('Today · 2 orders · Rs 250.00')).toBeTruthy();
-  expect(screen.getByText('2026-10-28 · 1 orders · Rs 100.00')).toBeTruthy();
+  expect(screen.getByText('2026-10-28 · 1 order · Rs 100.00')).toBeTruthy();
   expect(screen.getByText('Outstanding: 3 orders · Rs 350.00')).toBeTruthy();
   expect(within(screen.getByTestId('unpaid-ORD-B')).getByText('Failed')).toBeTruthy();
   expect(within(screen.getByTestId('unpaid-ORD-C')).getByText('Kandy Rd')).toBeTruthy();
