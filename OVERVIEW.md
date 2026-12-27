@@ -1,5 +1,7 @@
 # RC Frontend-Delivery — Overview
 
+> **Current handover:** [`CLAUDE.md`](CLAUDE.md), then `docs/HANDOVER.md` in the private `Backend` repo. The description of the app below is current. `GO-LIVE-PLAYBOOK.md` no longer exists.
+
 RC is a food-delivery platform: a customer app, this delivery-driver app, an admin console, and a backend of microservices. This file is a brief orientation for anyone (including a future Claude Code session) opening this repo on its own, without the rest of the project's context. Full detail lives in the RC root: `../GO-LIVE-PLAYBOOK.md` and `../AWS-INFRASTRUCTURE-PLAYBOOK.md`.
 
 > **Driver UI (December 2026):** the screens were rebuilt for riders. The spec and plans are in `docs/superpowers/specs/2026-10-29-driver-ui-*` and `docs/superpowers/plans/2026-10-29-driver-ui-*`, and the device checklist is `docs/DEVICE-CHECKLIST.md`. The earlier driver delivery flow starts at `docs/superpowers/START-HERE.md`.

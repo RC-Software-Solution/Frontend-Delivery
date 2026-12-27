@@ -1,5 +1,7 @@
 # START HERE — Driver delivery flow (subagent-driven)
 
+> **This work is finished and merged (December 2026).** Kept for its decisions and audit. Do not follow the execution steps, branch names or Windows paths below; start with [`CLAUDE.md`](../../CLAUDE.md).
+
 Entry point for any new session or agent working on the RC delivery-person requirements. Read this file fully before touching code.
 
 Last updated: 2026-10-28 · Status: **implemented**. App branch `feat/driver-delivery-flow` is pushed. Backend `main` has the same work locally (fast-forward to `9227696`) and is not pushed. Do not re-run Tasks B0–B5 or app Tasks 0–8.
